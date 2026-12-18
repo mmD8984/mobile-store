@@ -45,12 +45,13 @@ export const Navigation: React.FC<NavigationProps> = ({
   const [locMenuOpen, setLocMenuOpen] = useState(false);
   const catMenuRef = useRef<HTMLDivElement>(null);
   const locMenuRef = useRef<HTMLDivElement>(null);
+  const onCloseMobileMenuRef = useRef(onCloseMobileMenu);
+  onCloseMobileMenuRef.current = onCloseMobileMenu;
 
   useEffect(() => {
     setCatMenuOpen(false);
     setLocMenuOpen(false);
-    onCloseMobileMenu();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onCloseMobileMenuRef.current();
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -83,7 +84,6 @@ export const Navigation: React.FC<NavigationProps> = ({
     };
   }, [onCloseMobileMenu]);
 
-  // Xây dựng cây danh mục thực tế từ CSDL
   const categoryGroups = useMemo(() => {
     const countBySlug = new Map<string, number>();
     for (const p of products) {
@@ -203,16 +203,12 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   return (
     <>
-      {/* =================================================================== */}
-      {/* HÀNG ĐIỀU HƯỚNG MÁY TÍNH (DESKTOP NAVIGATION ROW)                   */}
-      {/* =================================================================== */}
       <nav
         aria-label="Điều hướng danh mục chính"
         className="hidden md:block border-t border-line/80 bg-muted/35"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-11 flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 min-w-0">
-            {/* Nút mở Mega-Menu Danh mục sản phẩm */}
             <div className="relative shrink-0 mr-1" ref={catMenuRef}>
               <button
                 type="button"
@@ -293,7 +289,6 @@ export const Navigation: React.FC<NavigationProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* Danh sách liên kết điều hướng ngang */}
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -320,7 +315,6 @@ export const Navigation: React.FC<NavigationProps> = ({
             </div>
           </div>
 
-          {/* Khu vực chọn vị trí xem tồn kho gần khách hàng */}
           <div className="relative shrink-0" ref={locMenuRef}>
             <button
               type="button"
@@ -389,9 +383,6 @@ export const Navigation: React.FC<NavigationProps> = ({
         </div>
       </nav>
 
-      {/* =================================================================== */}
-      {/* DRAWER MENU TRÊN ĐIỆN THOẠI (MOBILE SLIDE-OVER DRAWER)              */}
-      {/* =================================================================== */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <div className="md:hidden fixed inset-0 z-50 flex">
@@ -412,7 +403,6 @@ export const Navigation: React.FC<NavigationProps> = ({
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="relative z-10 w-[84vw] max-w-[340px] h-full bg-container border-r border-line flex flex-col overflow-y-auto"
             >
-              {/* Drawer Header */}
               <div className="p-4 border-b border-line flex items-center justify-between gap-2 sticky top-0 bg-container z-10">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-button">
@@ -437,7 +427,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                 </button>
               </div>
 
-              {/* Khu vực định vị trên di động */}
               <div className="p-3.5 border-b border-line bg-muted/30 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11.5px] font-bold text-fg flex items-center gap-1.5">
@@ -480,7 +469,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                 </select>
               </div>
 
-              {/* Điều hướng chính */}
               <div className="p-3 space-y-4 flex-1">
                 <div className="space-y-1">
                   <div className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
@@ -513,7 +501,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                   })}
                 </div>
 
-                {/* Chuyên mục chi tiết */}
                 {categoryGroups.map((group) => (
                   <div key={group.type} className="space-y-1">
                     <div className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
@@ -544,7 +531,6 @@ export const Navigation: React.FC<NavigationProps> = ({
                 ))}
               </div>
 
-              {/* Chân Drawer: Tài khoản & Tổng đài */}
               <div className="p-3.5 border-t border-line bg-muted/30 space-y-2.5">
                 {!user ? (
                   <Link

@@ -21,8 +21,6 @@ public class AdminAnalyticsController {
 
     private final AdminAnalyticsAndCustomer360Service analyticsService;
 
-    // --- CN 35: CUSTOMER 360 ---
-
     @GetMapping("/customers")
     public ResponseEntity<ApiResponse<List<AdminAnalyticsAndCustomer360Service.Customer360SummaryItemDto>>> listCustomers(
             @AuthenticationPrincipal User admin,
@@ -66,8 +64,6 @@ public class AdminAnalyticsController {
                 analyticsService.updateCustomerAccountStatus(admin, customerId, req)
         ));
     }
-
-    // --- CN 36: DASHBOARD KPI & O2O REVENUE ATTRIBUTION ---
 
     @GetMapping("/dashboard/kpi")
     public ResponseEntity<ApiResponse<AdminAnalyticsAndCustomer360Service.DashboardKpiReportDto>> getDashboardKpi(

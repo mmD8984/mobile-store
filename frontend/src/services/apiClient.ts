@@ -49,7 +49,6 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<{ message?: string; status?: number }>) => {
-    // Nếu token đã hết hạn hoặc bị thu hồi trên máy chủ (token_version tăng khi khóa TK / đăng xuất)
     if (error.response?.status === 401) {
       const isAuthEndpoint =
         error.config?.url?.includes('/auth/verify-otp') ||
@@ -64,9 +63,6 @@ apiClient.interceptors.response.use(
   }
 );
 
-/**
- * Trích xuất thông báo lỗi chuẩn hóa từ phản hồi GlobalExceptionHandler (CN 04)
- */
 export function getApiErrorMessage(
   error: unknown,
   fallbackMessage = 'Đã có lỗi xảy ra. Vui lòng thử lại.'

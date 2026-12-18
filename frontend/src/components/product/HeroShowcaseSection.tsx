@@ -118,7 +118,6 @@ export const HeroShowcaseSection: React.FC<HeroShowcaseSectionProps> = ({
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Left Category Navigation */}
       <div className="hidden lg:flex lg:col-span-3 rounded-3xl border border-line bg-container p-4 flex-col justify-between shadow-sm">
         <div className="space-y-3">
           {categoryGroups.map((group) => {
@@ -169,7 +168,6 @@ export const HeroShowcaseSection: React.FC<HeroShowcaseSectionProps> = ({
         </Link>
       </div>
 
-      {/* Center Hero Carousel */}
       <div
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -284,7 +282,6 @@ export const HeroShowcaseSection: React.FC<HeroShowcaseSectionProps> = ({
         )}
       </div>
 
-      {/* Right Value Cards */}
       <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
         <div className="rounded-3xl border border-line bg-container p-4 flex items-start gap-3 shadow-sm">
           <div className="w-10 h-10 rounded-2xl bg-accent-tint text-accent-strong flex items-center justify-center shrink-0">

@@ -23,10 +23,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 08: Quản lý Cây Danh mục Đa cấp & Thương hiệu (ràng buộc chặn xóa khi có SP liên kết).
- * CN 09: Quản lý Sản phẩm, Biến thể SKU & Cờ IMEI (khóa tuyệt đối không cho sửa số lượng tồn kho tại đây).
- */
 @Service
 @RequiredArgsConstructor
 public class AdminCatalogService {
@@ -175,7 +171,6 @@ public class AdminCatalogService {
         private List<UpsertProductImageRequest> galleryImages;
         private Boolean isActive = true;
 
-        // Trường bẫy kiểm tra CN 09 Bước 6: Chặn sửa tồn kho tại màn hình sản phẩm
         private Integer quantity;
         private Integer availableQuantity;
         private List<UpsertSkuRequest> skus;
@@ -233,14 +228,9 @@ public class AdminCatalogService {
 
         private Boolean isActive = true;
 
-        // Trường bẫy kiểm tra CN 09 Bước 6: Chặn sửa tồn kho trực tiếp trên SKU
         private Integer quantity;
         private Integer availableQuantity;
     }
-
-    // =========================================================================
-    // CN 08: DANH MỤC ĐA CẤP & THƯƠNG HIỆU
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<CategoryResponse> getAllCategoriesAdmin(String keyword) {
@@ -514,10 +504,6 @@ public class AdminCatalogService {
         brandRepository.delete(brand);
     }
 
-    // =========================================================================
-    // CN 09: QUẢN LÝ SẢN PHẨM, BIẾN THỂ SKU, UPLOAD ẢNH & CỜ IMEI
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<ProductResponse> getAllProductsAdmin(String keyword, Long categoryId, Long brandId, String productType) {
         List<Product> allProducts = productRepository.findAllWithCategoryAndBrand();
@@ -585,7 +571,6 @@ public class AdminCatalogService {
                     "Loại sản phẩm không hợp lệ (chỉ chấp nhận PHONE, ACCESSORY, COMPONENT).");
         }
 
-        // CN 09 Bước 3: Bắt buộc kích hoạt cờ requires_serial = true cho Điện thoại (PHONE)
         boolean requiresSerial = "PHONE".equals(type) || Boolean.TRUE.equals(req.getRequiresSerial());
 
         BigDecimal vatRate = normalizeVatRate(req.getVatRate());
@@ -1044,10 +1029,6 @@ public class AdminCatalogService {
         return scaled;
     }
 
-    // =========================================================================
-    // CN 22: ADMIN QUẢN LÝ DÒNG MÁY ĐIỆN THOẠI & TƯƠNG THÍCH PHỤ KIỆN
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<CatalogService.DeviceModelDto> getAllDeviceModelsAdmin() {
         return deviceModelRepository.findAllWithBrand()
@@ -1144,10 +1125,6 @@ public class AdminCatalogService {
         }
         return getProductCompatibilitiesAdmin(productId);
     }
-
-    // =========================================================================
-    // CN 23: ADMIN QUẢN LÝ COMBO MUA KÈM TRỢ GIÁ (CROSS-SELLING)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<CatalogService.CrossSellComboDto> getCrossSellCombosAdmin(Long mainProductId) {

@@ -157,7 +157,6 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           placeholder="Mô tả nhóm sản phẩm..."
         />
 
-        {/* Cấu hình bộ lọc thông số kỹ thuật động theo danh mục (CN 21) */}
         <div className="p-3.5 rounded-2xl border border-line bg-muted/30 space-y-2.5 text-caption">
           <div className="flex items-center justify-between">
             <div>

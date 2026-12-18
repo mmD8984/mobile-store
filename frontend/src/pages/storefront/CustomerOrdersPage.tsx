@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Search, ShoppingBag, X } from 'lucide-react';
 import { Order } from '@/types/models';
@@ -32,46 +32,64 @@ export const CustomerOrdersPage: React.FC = () => {
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  const loadOrders = async (overrideKeyword?: string) => {
-    setIsLoading(true);
-    try {
-      const kw = overrideKeyword !== undefined ? overrideKeyword : searchKeyword;
-      const data = await orderService.getMyOrders(statusFilter, kw);
-      setOrders(data);
-    } catch (err) {
-      showToast(getApiErrorMessage(err, 'Không thể tải danh sách đơn hàng.'), 'warning');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const searchKeywordRef = useRef(searchKeyword);
+  searchKeywordRef.current = searchKeyword;
+
+  const loadOrders = useCallback(
+    async (overrideKeyword?: string) => {
+      setIsLoading(true);
+      try {
+        const kw =
+          overrideKeyword !== undefined
+            ? overrideKeyword
+            : searchKeywordRef.current;
+        const data = await orderService.getMyOrders(statusFilter, kw);
+        setOrders(data);
+      } catch (err) {
+        showToast(
+          getApiErrorMessage(err, 'Không thể tải danh sách đơn hàng.'),
+          'warning'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [statusFilter, showToast]
+  );
 
   useEffect(() => {
     loadOrders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter]);
+  }, [loadOrders]);
 
-  // Tự động đồng bộ trạng thái đơn hàng nếu có đơn đang chờ thanh toán QR (kể cả khi đã đóng cửa sổ QR)
   const hasWatchableUnpaidQr = orders.some((o) => canOpenVietQrForOrder(o));
+  const detailOrderId = detailOrder?.id;
+  const hasWatchableDetailQr = Boolean(
+    detailOrder && canOpenVietQrForOrder(detailOrder)
+  );
   useEffect(() => {
-    if (!hasWatchableUnpaidQr && !(detailOrder && canOpenVietQrForOrder(detailOrder))) {
+    if (!hasWatchableUnpaidQr && !hasWatchableDetailQr) {
       return;
     }
 
     let stopped = false;
     const pollSync = async () => {
       try {
-        const kw = searchKeyword;
-        const latestList = await orderService.getMyOrders(statusFilter, kw);
+        const latestList = await orderService.getMyOrders(
+          statusFilter,
+          searchKeyword
+        );
         if (stopped) return;
         setOrders(latestList);
 
-        if (detailOrder) {
-          const latestDetail = await orderService.getMyOrderDetail(detailOrder.id);
+        if (detailOrderId) {
+          const latestDetail = await orderService.getMyOrderDetail(
+            detailOrderId
+          );
           if (stopped) return;
           setDetailOrder(latestDetail);
         }
       } catch {
-        // Bỏ qua lỗi mạng tạm thời trong lúc polling nền
+        return;
       }
     };
 
@@ -80,11 +98,10 @@ export const CustomerOrdersPage: React.FC = () => {
       stopped = true;
       window.clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hasWatchableUnpaidQr,
-    detailOrder?.id,
-    detailOrder?.paymentStatus,
+    hasWatchableDetailQr,
+    detailOrderId,
     statusFilter,
     searchKeyword,
   ]);
@@ -156,7 +173,6 @@ export const CustomerOrdersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Bar */}
       <div className="rounded-3xl border border-line bg-container p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-1.5 flex-wrap">
           {filterTabs.map((tab) => {
@@ -214,7 +230,6 @@ export const CustomerOrdersPage: React.FC = () => {
         </form>
       </div>
 
-      {/* Content */}
       {isLoading ? (
         <LoadingState message="Đang tải danh sách đơn hàng..." rows={3} />
       ) : orders.length === 0 ? (

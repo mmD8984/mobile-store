@@ -10,12 +10,6 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * CN 30: Tiến trình ngầm tự động (Spring @Scheduled Background Jobs) giải phóng tồn treo:
- * 1. Quét mỗi 5 phút: Hủy các đơn thanh toán Online quá 15 phút vẫn UNPAID -> hoàn trả reserved_quantity, Voucher & điểm.
- * 2. Quét mỗi 15 phút: Hủy các đơn Click & Collect quá 24 giờ khách không đến nhận -> gỡ N mã IMEI về IN_STOCK,
- *    nhả reserved_quantity và chuyển REFUND_PENDING nếu khách đã thanh toán trước.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j

@@ -84,7 +84,6 @@ export const VietQrModal: React.FC<VietQrModalProps> = ({
 
   const detailFetcher = fetchOrderDetail ?? orderService.getMyOrderDetail;
 
-  // Đồng hồ đếm ngược / theo dõi hạn giữ mỗi giây
   useEffect(() => {
     if (!activeOrder || isPaid || isCancelledOrClosed) return;
     const timer = window.setInterval(() => {
@@ -93,14 +92,15 @@ export const VietQrModal: React.FC<VietQrModalProps> = ({
     return () => window.clearInterval(timer);
   }, [activeOrder, isPaid, isCancelledOrClosed]);
 
-  // Tự động kiểm tra trạng thái đơn hàng mỗi 2.5 giây chờ Webhook SePay hoặc xác nhận tiền mặt tại quầy
+  const activeOrderId = activeOrder?.id;
+
   useEffect(() => {
-    if (!activeOrder || isPaid || isCancelledOrClosed) return;
+    if (!activeOrderId || isPaid || isCancelledOrClosed) return;
 
     let cancelled = false;
     const poll = async () => {
       try {
-        const latest = await detailFetcher(activeOrder.id);
+        const latest = await detailFetcher(activeOrderId);
         if (cancelled) return;
         setLiveOrder(latest);
         if (
@@ -118,7 +118,7 @@ export const VietQrModal: React.FC<VietQrModalProps> = ({
           onOrderPaid?.(latest);
         }
       } catch {
-        // Bỏ qua lỗi mạng tạm thời trong lúc polling
+        return;
       }
     };
 
@@ -127,8 +127,7 @@ export const VietQrModal: React.FC<VietQrModalProps> = ({
       cancelled = true;
       window.clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeOrder?.id, isPaid, isCancelledOrClosed, detailFetcher, onOrderPaid, showToast]);
+  }, [activeOrderId, isPaid, isCancelledOrClosed, detailFetcher, onOrderPaid, showToast]);
 
   if (!activeOrder || !info) return null;
 

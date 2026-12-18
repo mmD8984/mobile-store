@@ -36,7 +36,6 @@ export const StaffPosPage: React.FC = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
 
-  // Voucher, Loyalty OTP & VAT at POS (CN 40, 42, 43)
   const [voucherCode, setVoucherCode] = useState('');
   const [pointsToRedeem, setPointsToRedeem] = useState<number>(0);
   const [loyaltyOtpCode, setLoyaltyOtpCode] = useState('');

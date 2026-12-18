@@ -105,9 +105,6 @@ public class ProductController {
                 .build());
     }
 
-    /**
-     * Trích xuất các tham số lọc động theo quy ước `spec_<key>=val1,val2` từ URL query string.
-     */
     private static Map<String, List<String>> extractSpecFilters(MultiValueMap<String, String> allQueryParams) {
         if (allQueryParams == null || allQueryParams.isEmpty()) {
             return Map.of();

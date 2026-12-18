@@ -23,10 +23,6 @@ import java.util.Base64;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * Chiến lược gửi & xác minh SMS OTP qua Twilio Verify API v2 (Free Trial / Production).
- * Tuyệt đối không ghi log Account SID đầy đủ, Auth Token, header Authorization, mã OTP hoặc phản hồi thô.
- */
 @Service
 @Slf4j
 public class TwilioVerifyProvider implements OtpProvider {

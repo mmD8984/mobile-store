@@ -4,11 +4,11 @@ import { ApiResponse, AuthResponse, User } from '@/types/models';
 export const TURNSTILE_INVISIBLE_TEST_SITE_KEY = '1x00000000000000000000BB';
 
 const KNOWN_TURNSTILE_TEST_SITE_KEYS = new Set<string>([
-  '1x00000000000000000000BB', // Invisible - Always passes
-  '2x00000000000000000000BB', // Invisible - Always blocks
-  '1x00000000000000000000AA', // Visible - Always passes (legacy)
-  '2x00000000000000000000AB', // Visible - Always blocks (legacy)
-  '3x00000000000000000000FF', // Visible - Interactive challenge
+  '1x00000000000000000000BB',
+  '2x00000000000000000000BB',
+  '1x00000000000000000000AA',
+  '2x00000000000000000000AB',
+  '3x00000000000000000000FF',
 ]);
 
 export function isTurnstileTestSiteKey(siteKey?: string | null): boolean {
@@ -75,9 +75,6 @@ export const authService = {
         };
       }
 
-      // Môi trường Development:
-      // - Nếu Backend đã cấu hình khóa thật (không phải khóa test), ưu tiên khóa thật đó (trừ khi dev chủ động ghi đè qua envSiteKey khác).
-      // - Nếu đang dùng khóa thử nghiệm (bao gồm khóa Visible cũ 1x...AA khi chưa khởi động lại Backend), chuyển sang khóa thử nghiệm Invisible (1x...BB hoặc envSiteKey).
       let resolvedDevKey = remoteKey;
       if (!remoteKey || isTurnstileTestSiteKey(remoteKey)) {
         resolvedDevKey = envSiteKey || TURNSTILE_INVISIBLE_TEST_SITE_KEY;

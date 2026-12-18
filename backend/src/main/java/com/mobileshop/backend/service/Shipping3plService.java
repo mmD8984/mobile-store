@@ -21,10 +21,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/**
- * CN 41: Tích hợp Đơn vị Vận chuyển 3PL (GHN & GHTK), Sinh Vận đơn, In Tem A6 Barcode/QR
- * & Tiếp nhận Webhook Hành trình Chống Lặp (Idempotency qua webhook_event_id + Pessimistic Lock).
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -115,9 +111,6 @@ public class Shipping3plService {
         );
     }
 
-    /**
-     * CN 41 Bước 2-5: Đẩy đơn sang Hãng vận chuyển GHN / GHTK sau khi đã quét đủ 100% N mã IMEI hiệu lực.
-     */
     @Transactional
     public OrderService.OrderDetailDto pushOrderTo3plCarrier(User actor, Long orderId, Push3plOrderRequest req) {
         Order order = orderRepository.findByIdForUpdate(orderId)
@@ -133,7 +126,6 @@ public class Shipping3plService {
                     "Đơn hàng phải ở bước Chuẩn bị hàng (PREPARING) trước khi tạo vận đơn 3PL.");
         }
 
-        // Bắt buộc đủ N mã IMEI hiệu lực trên mọi dòng Điện thoại trước khi đẩy 3PL!
         orderService.assertOrderReadyFor3plPush(order);
 
         String carrier = req.getCarrierCode().trim().toUpperCase(Locale.ROOT);
@@ -208,9 +200,6 @@ public class Shipping3plService {
         return orderService.getOrderDetailInternal(order);
     }
 
-    /**
-     * CN 41 Bước 4: Hiển thị mẫu in tem vận đơn khổ A6 chuẩn có đầy đủ mã vạch Barcode & QR để dán lên thùng hàng.
-     */
     @Transactional(readOnly = true)
     public String renderPrintableA6ShippingLabelHtml(Long shipmentId) {
         Shipment sh = shipmentRepository.findById(shipmentId)
@@ -313,9 +302,6 @@ public class Shipping3plService {
         );
     }
 
-    /**
-     * CN 41 Bước 6-9: Tiếp nhận Webhook đồng bộ hành trình 3PL kèm chống xử lý lặp Idempotency.
-     */
     @Transactional
     public WebhookAckDto handleCarrierWebhook(
             String carrierRaw,
@@ -335,7 +321,6 @@ public class Shipping3plService {
                     "Payload Webhook 3PL thiếu webhook_event_id, tracking_code hoặc status.");
         }
 
-        // Khóa dòng Pessimistic Lock trên Shipment và Order trước khi kiểm tra Idempotency
         Shipment lockedShipment = shipmentRepository.findByTrackingCodeForUpdate(trackingCode)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "SHIPMENT_NOT_FOUND",
                         "Không tìm thấy vận đơn tương ứng với tracking_code: " + trackingCode));
@@ -380,7 +365,6 @@ public class Shipping3plService {
                 orderService.transitionOrderFrom3plWebhook(lockedOrder, "SHIPPING", "Đồng bộ bước giao vận từ " + carrier);
             }
             if ("SHIPPING".equals(lockedOrder.getOrderStatus())) {
-                // CN 41 Bước 8: Giao thành công -> Chuyển COMPLETED & PAID, trừ kho, kích hoạt BH, cộng điểm & xuất VAT!
                 orderService.transitionOrderFrom3plWebhook(
                         lockedOrder,
                         "COMPLETED",
@@ -392,7 +376,6 @@ public class Shipping3plService {
                 orderService.transitionOrderFrom3plWebhook(lockedOrder, "SHIPPING", "Đồng bộ bước giao vận từ " + carrier);
             }
             if ("SHIPPING".equals(lockedOrder.getOrderStatus())) {
-                // CN 41 Bước 9: Giao thất bại / Bom hàng -> Chuyển DELIVERY_FAILED (vẫn giữ reserved_quantity & SHIPPING_WITH_ORDER chờ quét hoàn kho!)
                 orderService.transitionOrderFrom3plWebhook(
                         lockedOrder,
                         "DELIVERY_FAILED",

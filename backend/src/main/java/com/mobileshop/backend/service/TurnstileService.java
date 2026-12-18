@@ -20,9 +20,6 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * CN 44: Xác thực Cloudflare Turnstile chống bot spam SMS OTP (Chế độ Invisible).
- */
 @Service
 @Slf4j
 public class TurnstileService {
@@ -32,11 +29,11 @@ public class TurnstileService {
     private static final String CF_TEST_INVISIBLE_SITE_KEY = "1x00000000000000000000BB";
 
     private static final Set<String> CF_KNOWN_TEST_SITE_KEYS = Set.of(
-            "1x00000000000000000000BB", // Invisible - Always passes
-            "2x00000000000000000000BB", // Invisible - Always blocks
-            "1x00000000000000000000AA", // Visible - Always passes (legacy)
-            "2x00000000000000000000AB", // Visible - Always blocks (legacy)
-            "3x00000000000000000000FF"  // Visible - Forces interactive challenge
+            "1x00000000000000000000BB",
+            "2x00000000000000000000BB",
+            "1x00000000000000000000AA",
+            "2x00000000000000000000AB",
+            "3x00000000000000000000FF"
     );
 
     private static final Set<String> CF_KNOWN_TEST_SECRET_KEYS = Set.of(
@@ -83,7 +80,6 @@ public class TurnstileService {
         boolean isProd = isProdProfile();
         String trimmedSiteKey = siteKey != null ? siteKey.trim() : "";
 
-        // Ở môi trường DEV, nếu còn khóa thử nghiệm Visible cũ thì chuẩn hóa sang khóa thử nghiệm Invisible
         if (!isProd && "1x00000000000000000000AA".equals(trimmedSiteKey)) {
             trimmedSiteKey = CF_TEST_INVISIBLE_SITE_KEY;
         }
@@ -110,7 +106,6 @@ public class TurnstileService {
         boolean isProd = isProdProfile();
         String cleanToken = token != null ? token.trim() : "";
 
-        // Phục vụ kiểm thử trường hợp thất bại rõ ràng
         if ("INVALID_TURNSTILE_TOKEN".equalsIgnoreCase(cleanToken)
                 || "FAIL".equalsIgnoreCase(cleanToken)) {
             throw new AppException(HttpStatus.BAD_REQUEST, "TURNSTILE_VERIFICATION_FAILED",
@@ -128,7 +123,6 @@ public class TurnstileService {
                         "Thiếu mã xác thực chống spam Cloudflare Turnstile.");
             }
         } else {
-            // Ở chế độ DEV: nếu client không gửi token (VD: gọi thử trực tiếp từ Swagger), ghi nhận chưa xác minh Turnstile
             if (cleanToken.isEmpty()) {
                 return false;
             }

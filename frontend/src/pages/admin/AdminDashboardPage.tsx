@@ -94,7 +94,6 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header & Export */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="m-0 text-title font-bold text-fg flex items-center gap-2">
@@ -127,7 +126,6 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters */}
       <div className="rounded-3xl border border-line bg-container p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-caption shadow-sm">
         <div>
           <label className="block font-semibold text-fg-muted mb-1">Từ ngày</label>
@@ -210,7 +208,6 @@ export const AdminDashboardPage: React.FC = () => {
         <LoadingState message="Đang tổng hợp dữ liệu doanh thu đa kênh..." rows={4} />
       ) : (
         <>
-          {/* KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="rounded-3xl border border-accent-strong/30 bg-accent-tint/35 p-5 space-y-1">
               <div className="text-caption font-semibold text-fg-muted flex items-center justify-between">
@@ -265,7 +262,6 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 3-Channel Breakdown & Daily Chart */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-5 rounded-3xl border border-line bg-container p-5 space-y-4">
               <h3 className="m-0 text-subsection font-bold text-fg">
@@ -334,7 +330,6 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Branch O2O Revenue Attribution Table */}
           <div className="rounded-3xl border border-line bg-container overflow-hidden shadow-sm">
             <div className="px-5 py-3.5 border-b border-line font-bold text-fg flex items-center gap-2">
               <Store className="w-4 h-4 text-accent-strong" />
@@ -385,7 +380,6 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Top Selling SKUs & Low Stock Alerts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="rounded-3xl border border-line bg-container overflow-hidden">
               <div className="px-5 py-3.5 border-b border-line font-bold text-fg">

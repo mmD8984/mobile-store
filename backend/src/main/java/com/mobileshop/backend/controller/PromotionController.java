@@ -38,8 +38,6 @@ public class PromotionController {
         return ResponseEntity.ok(ApiResponse.ok(promotionService.previewVoucher(currentUser, req)));
     }
 
-    // --- ADMIN CRUD ---
-
     @GetMapping("/api/v1/admin/promotions/vouchers")
     public ResponseEntity<ApiResponse<List<PromotionService.VoucherPublicDto>>> getAllVouchersAdmin(
             @AuthenticationPrincipal User admin

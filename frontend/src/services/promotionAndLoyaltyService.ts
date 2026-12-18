@@ -132,7 +132,6 @@ export interface TaxCodeLookupResult {
 }
 
 export const promotionAndLoyaltyService = {
-  // --- CN 40: Vouchers & Flash Sales ---
   async getLiveFlashSales(): Promise<FlashSaleCampaign[]> {
     const res = await apiClient.get<ApiResponse<FlashSaleCampaign[]>>('/promotions/flash-sales/live');
     return res.data.data ?? [];
@@ -209,7 +208,6 @@ export const promotionAndLoyaltyService = {
     return res.data.data;
   },
 
-  // --- CN 43: Loyalty & System Configs ---
   async getMyLoyalty(): Promise<LoyaltySummary> {
     const res = await apiClient.get<ApiResponse<LoyaltySummary>>('/loyalty/me');
     return res.data.data;
@@ -261,7 +259,6 @@ export const promotionAndLoyaltyService = {
     return res.data.data;
   },
 
-  // --- CN 42: VAT E-Invoice ---
   async lookupTaxCode(taxCode: string): Promise<TaxCodeLookupResult> {
     const res = await apiClient.get<ApiResponse<TaxCodeLookupResult>>(
       `/vat/lookup-tax-code/${encodeURIComponent(taxCode.trim())}`
@@ -298,7 +295,6 @@ export const promotionAndLoyaltyService = {
     return `${getApiBaseRoot()}/vat/invoices/${invoiceId}/xml`;
   },
 
-  // --- CN 25 & CN 29: User Notifications ---
   async getMyNotifications(): Promise<{ unreadCount: number; items: UserNotificationItem[] }> {
     const res = await apiClient.get<ApiResponse<{ unreadCount: number; items: UserNotificationItem[] }>>(
       '/notifications'

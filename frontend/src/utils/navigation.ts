@@ -12,11 +12,6 @@ export function getRoleDisplayName(role?: RoleType | null): string {
   return 'Khách hàng';
 }
 
-/**
- * Xác định đường dẫn điều hướng sau đăng nhập:
- * Giữ lại trang người dùng đang muốn mở nếu thuộc đúng khu vực vai trò của họ;
- * ngược lại tự động chuyển về trang mặc định của khu vực tương ứng.
- */
 export function resolvePostLoginRedirect(
   role?: RoleType | string | null,
   requestedFrom?: string | null

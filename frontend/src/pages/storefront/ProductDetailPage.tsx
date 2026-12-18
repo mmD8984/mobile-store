@@ -350,7 +350,6 @@ export const ProductDetailPage: React.FC = () => {
       transition={{ duration: 0.2 }}
       className="space-y-7"
     >
-      {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-caption text-fg-muted flex-wrap">
         <Link to="/" className="hover:text-fg no-underline">
           Trang chủ
@@ -368,7 +367,6 @@ export const ProductDetailPage: React.FC = () => {
         </span>
       </nav>
 
-      {/* Title Bar */}
       <div className="pb-3 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
@@ -397,7 +395,6 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 12-Col Detail Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5">
           <ProductGalleryAndSpecs
@@ -416,7 +413,6 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* Price Card */}
           <div className="p-5 rounded-3xl bg-container border border-line shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               {resolvedSku ? (
@@ -504,7 +500,6 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Structured Multi-Dimension Variant Selector */}
           <VariantSelector
             skus={product.skus}
             images={product.images}
@@ -516,7 +511,6 @@ export const ProductDetailPage: React.FC = () => {
             onSelectSkuDirect={handleSelectSkuDirect}
           />
 
-          {/* Store Availability */}
           {resolvedSku && (
             <ProductStoreAvailabilityCard
               storesWithStock={storesWithStock}
@@ -531,7 +525,6 @@ export const ProductDetailPage: React.FC = () => {
             />
           )}
 
-          {/* Buy Actions */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5">
@@ -629,14 +622,12 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Gợi ý Mua kèm Phụ kiện Trợ giá (CN 23) */}
       <CrossSellComboSection
         mainProduct={product}
         selectedMainSku={resolvedSku}
         mainQuantity={buyQuantity}
       />
 
-      {/* Dedicated Highlights, Detailed Product Article & Technical Specifications Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-6">
           <ProductHighlightsBox
@@ -659,7 +650,6 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Map Locator */}
       {resolvedSku && (
         <section className="rounded-3xl border border-line bg-container p-5 space-y-3">
           <h2 className="m-0 text-section font-bold text-fg">
@@ -675,13 +665,11 @@ export const ProductDetailPage: React.FC = () => {
         </section>
       )}
 
-      {/* Hệ thống Đánh giá & Nhận xét Thực tế (CN 31, CN 32, CN 33) */}
       <ProductReviewsSection
         productId={product.id}
         productName={product.name}
       />
 
-      {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section className="space-y-4">
           <h2 className="m-0 text-section font-bold text-fg">

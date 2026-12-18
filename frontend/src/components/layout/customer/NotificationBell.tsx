@@ -24,7 +24,7 @@ export const NotificationBell: React.FC = () => {
       setUnreadCount(res.unreadCount || 0);
       setItems(res.items || []);
     } catch {
-      // Bỏ qua lỗi nền khi tải chuông thông báo
+      return;
     }
   }, [user]);
 
@@ -54,15 +54,15 @@ export const NotificationBell: React.FC = () => {
 
   const handleClickItem = async (item: UserNotificationItem) => {
     if (!item.isRead) {
-      try {
-        await promotionAndLoyaltyService.markNotificationRead(item.id);
-        setUnreadCount((c) => Math.max(0, c - 1));
-        setItems((prev) =>
-          prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
-        );
-      } catch {
-        // ignore
-      }
+      await promotionAndLoyaltyService
+        .markNotificationRead(item.id)
+        .then(() => {
+          setUnreadCount((c) => Math.max(0, c - 1));
+          setItems((prev) =>
+            prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
+          );
+        })
+        .catch(() => undefined);
     }
     setOpen(false);
     if (item.actionUrl) {
@@ -78,7 +78,7 @@ export const NotificationBell: React.FC = () => {
       setUnreadCount(0);
       setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch {
-      // ignore
+      return;
     }
   };
 

@@ -55,7 +55,6 @@ export const useLocationStore = create<LocationState>((set) => ({
         label || `Tọa độ GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
       error: null,
     });
-    // CN 44: Tra cứu & lưu bộ đệm geocoding_cache trên PostgreSQL khi chưa có nhãn cụ thể
     if (!label) {
       geocodingService
         .reverseGeocode(latitude, longitude)

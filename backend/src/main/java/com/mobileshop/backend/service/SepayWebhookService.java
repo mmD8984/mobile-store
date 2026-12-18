@@ -19,15 +19,6 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Dịch vụ Tiếp nhận & Xử lý Tự động Biến động Số dư Ngân hàng qua SePay Webhook:
- * - Xác thực hằng thời gian header Authorization: Apikey <SEPAY_WEBHOOK_API_KEY>.
- * - Kiểm tra chặt giao dịch tiền vào (transferType = in), đúng ngân hàng (gateway) & đúng tài khoản/VA nhận tiền.
- * - Bóc tách mã đơn hàng (ORD / CNC / POS, kể cả khi ngân hàng xóa dấu '-') theo quy tắc SePay.
- * - Mở rộng xử lý cả Phương thức 1 (VIETQR) và Phương thức 4 (CLICK_AND_COLLECT + COD: Nhận tại cửa hàng).
- * - Khóa dòng Pessimistic Lock + Chống thông báo lặp (Idempotency) + Lưu vét đối soát toàn bộ webhook vào sepay_webhook_events.
- * - Khớp chính xác từng đồng (transferAmount == totalAmount); từ chối mở lại/đánh dấu PAID cho đơn đã hủy hoặc hết hạn 24h.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -101,7 +92,6 @@ public class SepayWebhookService {
         Map<String, Object> rawJson = new LinkedHashMap<>(payload);
         String matchedOrderCode = extractNormalizedOrderCode(payload);
 
-        // Kiểm tra đúng ngân hàng & tài khoản nhận tiền cấu hình trên hệ thống (BIDV VA)
         if (!isMatchingReceivingAccount(gatewayBank, accountNumber, subAccount)) {
             if (sepayWebhookEventRepository.existsByGatewayTransactionId(gatewayTxId)) {
                 return SepayWebhookResponse.builder()
@@ -187,7 +177,6 @@ public class SepayWebhookService {
 
         Order lockedOrder = lockedOrderOpt.get();
 
-        // Kiểm tra chống xử lý lặp dưới khóa dòng Pessimistic Lock (Idempotency)
         if (paymentTransactionRepository.findByGatewayTransactionId(gatewayTxId).isPresent()
                 || sepayWebhookEventRepository.existsByGatewayTransactionId(gatewayTxId)) {
             log.info("[SEPAY_IDEMPOTENT] Bỏ qua thông báo Webhook SePay lặp lại gatewayTransactionId={} cho đơn {}",
@@ -249,7 +238,6 @@ public class SepayWebhookService {
         long expectedVnd = lockedOrder.getTotalAmount().setScale(0, RoundingMode.HALF_UP).longValue();
         Instant now = Instant.now();
 
-        // Quy tắc nghiêm ngặt: Chỉ tự chuyển PAID khi số tiền nhận khớp chính xác từng đồng (== tổng đơn hàng)
         if (paidAmountVnd != expectedVnd) {
             log.warn("[SEPAY_AMOUNT_MISMATCH] Đơn {} yêu cầu {}đ nhưng thực nhận {}đ (GD {}). Giữ nguyên chờ Admin đối soát.",
                     lockedOrder.getOrderCode(), expectedVnd, paidAmountVnd, gatewayTxId);
@@ -310,7 +298,6 @@ public class SepayWebhookService {
                     .build();
         }
 
-        // Trường hợp đơn hàng đã được thanh toán trước đó (thu tiền mặt tại quầy trước khi webhook tới hoặc khách chuyển 2 lần)
         if ("PAID".equals(lockedOrder.getPaymentStatus())) {
             paymentTransactionRepository.save(PaymentTransaction.builder()
                     .orderId(lockedOrder.getId())
@@ -358,8 +345,6 @@ public class SepayWebhookService {
                     .build();
         }
 
-        // Nhánh riêng cho Phương thức 4 đã bị hủy hoặc quá hạn giữ hàng 24h:
-        // Không tự mở lại đơn, không đánh dấu PAID -> chuyển REFUND_PENDING, lưu đối soát & cảnh báo Admin
         if (isMethod4PayAtStore) {
             boolean isCancelled = "CANCELLED".equals(lockedOrder.getOrderStatus());
             boolean isExpiredHold = lockedOrder.getPickupHoldExpiresAt() != null
@@ -436,7 +421,6 @@ public class SepayWebhookService {
             }
         }
 
-        // Trường hợp 1: Đơn đang hoạt động bình thường (!CANCELLED)
         if (!"CANCELLED".equals(lockedOrder.getOrderStatus())) {
             if ("IN_STORE_POS".equals(lockedOrder.getOrderChannel())) {
                 posService.finalizePaidPosQrOrder(lockedOrder, "SEPAY", gatewayTxId, rawJson, now);
@@ -519,7 +503,6 @@ public class SepayWebhookService {
                     .build();
         }
 
-        // Trường hợp 2 (chỉ dành cho Phương thức 1 VIETQR / POS đã hủy): Tiền về muộn sau 15 phút
         PaymentTransaction lateTx = paymentTransactionRepository
                 .findTopByOrderIdOrderByCreatedAtDescIdDesc(lockedOrder.getId())
                 .filter(existing -> existing.getGatewayTransactionId() == null)

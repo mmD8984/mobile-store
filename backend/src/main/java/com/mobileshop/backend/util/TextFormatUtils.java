@@ -4,9 +4,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;
 
-/**
- * Tiện ích định dạng tiền tệ VNĐ, escape HTML an toàn và che thông tin nhạy cảm (SĐT, Email).
- */
 public final class TextFormatUtils {
 
     private TextFormatUtils() {

@@ -62,7 +62,6 @@ export const StoreLocatorPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-2xl border border-line bg-container p-4 flex items-center justify-between">
           <div>
@@ -101,7 +100,6 @@ export const StoreLocatorPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Product Filter */}
       <div className="rounded-2xl border border-line bg-container p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="inline-flex items-center gap-2 text-caption font-semibold text-fg shrink-0">
           <PackageSearch className="w-4 h-4 text-accent-strong" />

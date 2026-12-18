@@ -66,7 +66,6 @@ export const CustomerOrderCard: React.FC<CustomerOrderCardProps> = ({
           : 'rail-info'
       }`}
     >
-      {/* Card Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-line">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -170,7 +169,6 @@ export const CustomerOrderCard: React.FC<CustomerOrderCardProps> = ({
         </div>
       </div>
 
-      {/* Items */}
       <div className="divide-y divide-line">
         {order.items.map((item) => {
           const variantBadges = formatVariantBadges(
@@ -279,7 +277,6 @@ export const CustomerOrderCard: React.FC<CustomerOrderCardProps> = ({
         })}
       </div>
 
-      {/* Footer Totals */}
       <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2 text-caption">
         <div className="text-fg-muted">
           Thanh toán:{' '}

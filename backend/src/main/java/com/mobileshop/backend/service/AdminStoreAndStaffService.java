@@ -17,10 +17,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 17: Quản lý Mạng lưới Cửa hàng / Chi nhánh (Kho Tổng is_main_store, tọa độ GPS, chặn đóng cửa khi còn đơn xử lý).
- * CN 18: Quản lý & Phân công Nhân viên Chi nhánh (STAFF/ADMIN theo SĐT hoặc Google, khóa store_id, điều chuyển & khóa phiên).
- */
 @Service
 @RequiredArgsConstructor
 public class AdminStoreAndStaffService {
@@ -188,10 +184,6 @@ public class AdminStoreAndStaffService {
         private Instant assignedAt;
     }
 
-    // =========================================================================
-    // CN 17: QUẢN LÝ MẠNG LƯỚI CỬA HÀNG / CHI NHÁNH
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<StoreResponse> getAllStoresAdmin(String keyword) {
         String kw = keyword != null ? keyword.trim().toLowerCase(Locale.ROOT) : "";
@@ -254,7 +246,6 @@ public class AdminStoreAndStaffService {
                     "Mã cửa hàng '" + cleanCode + "' đã được sử dụng bởi chi nhánh khác.");
         }
 
-        // CN 17 Bước 6: Kiểm tra không còn đơn đang xử lý trước khi đóng cửa hàng
         if (Boolean.FALSE.equals(req.getIsActive()) && Boolean.TRUE.equals(store.getIsActive())) {
             assertNoActiveOrdersBeforeClosingStore(store);
         }
@@ -314,10 +305,6 @@ public class AdminStoreAndStaffService {
             }
         }
     }
-
-    // =========================================================================
-    // CN 18: QUẢN LÝ & PHÂN CÔNG NHÂN SỰ CHI NHÁNH (STORE_ID)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<StaffMemberDto> getAllStaffAndAdmins(Long storeId, String role, String status, String keyword) {
@@ -477,7 +464,6 @@ public class AdminStoreAndStaffService {
         }
 
         staff.setStoreId(toStore.getId());
-        // Tăng tokenVersion để bắt buộc làm mới JWT chứa storeId mới
         staff.setTokenVersion(staff.getTokenVersion() + 1);
         User saved = userRepository.save(staff);
 
@@ -514,7 +500,6 @@ public class AdminStoreAndStaffService {
         }
 
         staff.setStatus(nextStatus);
-        // CN 18 Bước 6: Khóa tài khoản nhân viên nghỉ việc và hủy ngay phiên làm việc JWT hiện tại!
         if (nextStatus != UserStatus.ACTIVE) {
             staff.setTokenVersion(staff.getTokenVersion() + 1);
         }

@@ -20,14 +20,6 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 19, CN 42 & CN 43: Giao diện Bán lẻ Trực tiếp Tại Quầy (Mobile POS).
- * - Ngoại lệ tồn kho POS: Khóa dòng Pessimistic Lock, trừ trực tiếp vào quantity (-N),
- *   giữ nguyên hoàn toàn reserved_quantity của các đơn Online đang giữ chỗ.
- * - Tạo đơn IN_STORE_POS ở thẳng trạng thái COMPLETED & PAID, chuyển N mã IMEI sang SOLD & kích hoạt bảo hành ngay!
- * - Tích hợp đồng bộ hạng thẻ VIP Loyalty, tiêu điểm tại quầy (bắt buộc OTP 6 số khi >= 50 điểm),
- *   cộng điểm 1% & phát hành Hóa đơn Điện tử VAT tự động.
- */
 @Service
 @RequiredArgsConstructor
 public class PosService {
@@ -120,12 +112,10 @@ public class PosService {
         @NotBlank(message = "Phương thức thanh toán POS là bắt buộc (CASH | VIETQR)")
         private String paymentMethod;
 
-        // Mã ưu đãi Voucher & Tiêu điểm thành viên tại quầy (CN 40, CN 43)
         private String voucherCode;
         private Integer loyaltyPointsToRedeem = 0;
         private String loyaltyOtpCode;
 
-        // Xuất Hóa đơn điện tử VAT cho doanh nghiệp tại quầy (CN 42)
         private Boolean requiresVatInvoice = false;
         @Valid
         private VatInvoiceService.VatInvoiceRequestInput vatInvoiceInfo;
@@ -361,7 +351,6 @@ public class PosService {
             }
         }
 
-        // CN 19 Bước 7: Trừ trực tiếp quantity (-N), giữ nguyên hoàn toàn reserved_quantity!
         Map<Long, StoreInventory> lockedInvMap = storeInventoryRepository
                 .findByStoreIdAndSkuIdInForUpdate(storeId, sortedSkuIds)
                 .stream()
@@ -653,10 +642,6 @@ public class PosService {
         return orderService.cancelUnpaidPosOrderByStaff(actor, lockedOrder, reason);
     }
 
-    /**
-     * Chỉ được gọi tự động từ SepayWebhookService khi nhận biến động số dư khớp chính xác tổng tiền hóa đơn POS.
-     * Tuyệt đối không cho phép thu ngân bấm xác nhận thu tiền thủ công tại quầy POS.
-     */
     @Transactional
     public void finalizePaidPosQrOrder(
             Order lockedPosOrder,

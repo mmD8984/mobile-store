@@ -135,7 +135,6 @@ export const PosCartSidebar: React.FC<PosCartSidebarProps> = ({
         </h2>
       </div>
 
-      {/* Customer Lookup */}
       <div className="p-3.5 rounded-2xl bg-muted/40 border border-line space-y-3">
         <div className="flex items-center gap-2">
           <input
@@ -192,7 +191,6 @@ export const PosCartSidebar: React.FC<PosCartSidebarProps> = ({
         </div>
       </div>
 
-      {/* Cart Lines */}
       {cart.length === 0 ? (
         <div className="py-8 text-center text-caption text-fg-muted border border-dashed border-line rounded-2xl">
           Chọn sản phẩm bên trái để thêm vào hóa đơn bán hàng
@@ -343,7 +341,6 @@ export const PosCartSidebar: React.FC<PosCartSidebarProps> = ({
         </div>
       )}
 
-      {/* Voucher & Loyalty Redemption at POS (CN 40, CN 43) */}
       {cart.length > 0 && (
         <div className="space-y-2.5 p-3 rounded-2xl bg-muted/30 border border-line text-caption">
           {onVoucherCodeChange && (
@@ -417,7 +414,6 @@ export const PosCartSidebar: React.FC<PosCartSidebarProps> = ({
         </div>
       )}
 
-      {/* Optional VAT E-Invoice at POS (CN 42) */}
       {onRequiresVatChange && (
         <div className="p-3 rounded-2xl border border-line bg-muted/25 space-y-2.5 text-caption">
           <label className="flex items-center gap-2 font-semibold text-fg cursor-pointer select-none">
@@ -476,7 +472,6 @@ export const PosCartSidebar: React.FC<PosCartSidebarProps> = ({
         </div>
       )}
 
-      {/* Payment Method */}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

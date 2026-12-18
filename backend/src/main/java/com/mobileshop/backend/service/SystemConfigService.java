@@ -15,9 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Quản lý Bảng Tham số Vận hành Hệ thống (system_configs - Bảng 4.3 Đặc tả v3).
- */
 @Service
 @RequiredArgsConstructor
 public class SystemConfigService {

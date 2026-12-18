@@ -22,7 +22,6 @@ export const AdminPromotionsPage: React.FC = () => {
   const [campaigns, setCampaigns] = useState<FlashSaleCampaign[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Voucher Modal
   const [voucherModalOpen, setVoucherModalOpen] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<VoucherItem | null>(null);
   const [vCode, setVCode] = useState('');
@@ -35,7 +34,6 @@ export const AdminPromotionsPage: React.FC = () => {
   const [vPerUser, setVPerUser] = useState<number>(1);
   const [vActive, setVActive] = useState(true);
 
-  // Flash Sale Modal
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [fName, setFName] = useState('');
   const [fSkuId, setFSkuId] = useState<number>(0);
@@ -332,7 +330,6 @@ export const AdminPromotionsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Voucher */}
       <Modal
         isOpen={voucherModalOpen}
         onClose={() => setVoucherModalOpen(false)}
@@ -447,7 +444,6 @@ export const AdminPromotionsPage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* Modal Flash Sale */}
       <Modal
         isOpen={flashModalOpen}
         onClose={() => setFlashModalOpen(false)}

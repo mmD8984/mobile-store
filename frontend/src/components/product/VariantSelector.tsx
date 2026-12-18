@@ -44,7 +44,6 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     return sku.availableQuantity ?? 0;
   };
 
-  // Resolve a mini thumbnail for each color button
   const colorThumbMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const img of images) {
@@ -67,7 +66,6 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     return map;
   }, [images, activeSkus]);
 
-  // Evaluate what happens when dimension `dimKey` is set to `candidateVal` alongside current other selections
   const evaluateOption = (
     dimKey: string,
     candidateVal: string
@@ -105,7 +103,6 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     return null;
   }
 
-  // Fallback for products without structured variant_attributes (single SKU or named SKUs)
   if (dimensions.length === 0) {
     if (activeSkus.length <= 1) return null;
     return (
@@ -154,7 +151,6 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     );
   }
 
-  // Suggestions when user chooses a non-existent combination (e.g., 512GB + Đen on iPhone 15)
   const selectedSummaryText = dimensions
     .map((d) => selectedAttributes[d.canonicalKey])
     .filter(Boolean)
@@ -247,7 +243,6 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
         );
       })}
 
-      {/* Explicit Distinction Banner: Non-existent Combination vs Out-of-Stock SKU */}
       {!resolvedSku ? (
         <div className="p-3.5 rounded-2xl border border-warning/40 bg-warning-tint/60 space-y-2.5 text-caption">
           <div className="flex items-start gap-2 text-fg font-semibold">

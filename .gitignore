@@ -1,33 +1,27 @@
-# Environment & Secrets (NEVER commit real secrets)
 .env
 .env.local
 .env.*.local
 backend/.env
 frontend/.env.local
 
-# Database Backups & Dumps
 *.dump
 *.bak
 *.sql.gz
 database/backups/
 
-# Runtime Uploads
 uploads/
 backend/uploads/
 
-# Maven / Java Build
 backend/target/
 *.log
 *.class
 *.jar
 !backend/.mvn/wrapper/maven-wrapper.jar
 
-# Node / Frontend Build
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 
-# IDE & OS
 .idea/
 .vscode/
 *.iml

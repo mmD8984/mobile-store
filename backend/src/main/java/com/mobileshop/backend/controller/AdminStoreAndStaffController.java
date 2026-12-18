@@ -34,7 +34,6 @@ public class AdminStoreAndStaffController {
         private Boolean isActive;
     }
 
-    // --- CN 17: Stores ---
     @GetMapping("/stores")
     @Operation(summary = "1. Xem & tìm kiếm toàn bộ mạng lưới showroom (bao gồm tạm đóng cửa)")
     public ResponseEntity<ApiResponse<List<StoreResponse>>> getStores(
@@ -86,7 +85,6 @@ public class AdminStoreAndStaffController {
                 .build());
     }
 
-    // --- CN 18: Staff & Branch Assignment ---
     @GetMapping("/staff")
     @Operation(summary = "5. Xem & lọc danh sách nhân sự toàn chuỗi (STAFF & ADMIN)")
     public ResponseEntity<ApiResponse<List<AdminStoreAndStaffService.StaffMemberDto>>> getStaffList(

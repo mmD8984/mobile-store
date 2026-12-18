@@ -65,7 +65,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const colorDimension = dimensions.find((d) => d.canonicalKey === 'color');
   const secondaryDimension = dimensions.find((d) => d.canonicalKey !== 'color');
 
-  // Resolve primary or previewed-color image
   const displayImageUrl = useMemo(() => {
     if (previewColor) {
       const colorImg = product.images?.find(
@@ -87,7 +86,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     );
   }, [previewColor, product.images, product.thumbnailUrl, activeSkus, singleSku]);
 
-  // Representative discount badge from lowest-priced SKU
   const representativeSku = activeSkus[0];
   const hasDiscount = representativeSku
     ? representativeSku.listPrice > representativeSku.salePrice
@@ -101,7 +99,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         )
       : 0;
 
-  // Parent-product stock summary across all active child SKUs
   const stockSummary = useMemo(() => {
     const skuIds = new Set(activeSkus.map((s) => s.id));
     if (skuIds.size === 0) {
@@ -310,7 +307,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             {product.name}
           </Link>
 
-          {/* Variant Option Preview Tags on Parent Product Card */}
           {secondaryDimension && secondaryDimension.values.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-0.5">
               {secondaryDimension.values.slice(0, 4).map((val) => (

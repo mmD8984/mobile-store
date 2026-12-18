@@ -78,7 +78,6 @@ export const AdminOrdersPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="rounded-2xl border border-line bg-container p-4 flex items-center justify-between">
           <div>

@@ -23,11 +23,6 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * CN 04: Validation & Xử lý Lỗi API Tập trung (@RestControllerAdvice).
- * Đảm bảo mã HTTP chuẩn xác (400, 401, 403, 404, 409, 429, 500) và tuyệt đối không lộ stack trace,
- * khóa bí mật hoặc chi tiết SQL nhạy cảm ra phía Client.
- */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {

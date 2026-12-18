@@ -26,10 +26,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 20: Bảng Tồn kho Chi tiết 2 Lớp theo Store & SKU + Sổ cái Nhật ký Biến động Tồn kho (khóa phạm vi store_id cho STAFF).
- * CN 37: Quản lý Nhập kho, Kiểm kê & Khai báo Lô N IMEI Đầu vào (súng quét barcode + tải file Excel .xlsx/.csv, Luhn 15 số).
- */
 @Service
 @RequiredArgsConstructor
 public class InventoryAndReceiptService {
@@ -46,10 +42,6 @@ public class InventoryAndReceiptService {
     private final GoodsReceiptItemRepository goodsReceiptItemRepository;
     private final UserRepository userRepository;
     private final StoreScopeGuard storeScopeGuard;
-
-    // =========================================================================
-    // DTOs CHO CN 20 & CN 37
-    // =========================================================================
 
     @Data
     @Builder
@@ -75,7 +67,7 @@ public class InventoryAndReceiptService {
         private Integer transferHoldQuantity;
         private Integer availableQuantity;
         private Integer lowStockThreshold;
-        private String stockAlertLevel; // IN_STOCK | LOW_STOCK | OUT_OF_STOCK
+        private String stockAlertLevel;
         private Instant updatedAt;
     }
 
@@ -174,7 +166,6 @@ public class InventoryAndReceiptService {
         @Size(min = 3, max = 255)
         private String reason;
 
-        // Dùng khi kiểm kê tăng/giảm cho sản phẩm Điện thoại (requires_serial = true)
         private List<String> addedImeis;
         private List<String> removedImeis;
     }
@@ -231,10 +222,6 @@ public class InventoryAndReceiptService {
         private Instant createdAt;
         private List<GoodsReceiptItemDto> items;
     }
-
-    // =========================================================================
-    // CN 20: BẢNG TỒN KHO 2 LỚP CHI TIẾT & SỔ CÁI BIẾN ĐỘNG TỒN KHO
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<DetailedInventoryRowDto> getScopedInventories(
@@ -329,10 +316,6 @@ public class InventoryAndReceiptService {
                 .toList();
     }
 
-    // =========================================================================
-    // CN 37: NHÀ CUNG CẤP, NHẬP KHO LÔ N IMEI (QUÉT + EXCEL) & ĐIỀU CHỈNH KIỂM KÊ
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<Supplier> getSuppliers(User actor) {
         storeScopeGuard.requireStaffOrAdmin(actor);
@@ -359,9 +342,6 @@ public class InventoryAndReceiptService {
                 .build());
     }
 
-    /**
-     * Sinh file Excel (.xlsx) mẫu chuẩn để Thủ kho tải về và điền danh sách lô N mã IMEI (CN 37 Bước 4b).
-     */
     public byte[] generateImeiExcelTemplate() {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("Danh_Sach_IMEI_Nhap_Kho");
@@ -380,7 +360,6 @@ public class InventoryAndReceiptService {
                 sheet.setColumnWidth(i, 7000);
             }
 
-            // Dòng ví dụ minh họa với 2 mã IMEI 15 số chuẩn thuật toán Luhn
             long seed = (System.currentTimeMillis() / 1000) % 900000 + 100000;
             String sampleImei1 = ImeiValidator.from14DigitsWithCheckDigit("35991100" + String.format("%06d", seed));
             String sampleImei2 = ImeiValidator.from14DigitsWithCheckDigit("35991100" + String.format("%06d", seed + 1));
@@ -403,9 +382,6 @@ public class InventoryAndReceiptService {
         }
     }
 
-    /**
-     * Đọc & kiểm tra tính hợp lệ Luhn + trùng lặp cho file Excel (.xlsx) hoặc CSV danh sách N mã IMEI tải lên (CN 37 Bước 4b & 5).
-     */
     @Transactional(readOnly = true)
     public ExcelImeiParseResultDto parseAndValidateImeiFile(User actor, MultipartFile file) {
         storeScopeGuard.requireStaffOrAdmin(actor);
@@ -414,7 +390,7 @@ public class InventoryAndReceiptService {
         }
 
         String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase(Locale.ROOT) : "";
-        List<String[]> rawPairs = new ArrayList<>(); // [skuCode, imei]
+        List<String[]> rawPairs = new ArrayList<>();
 
         try {
             if (fileName.endsWith(".xlsx")) {
@@ -501,7 +477,6 @@ public class InventoryAndReceiptService {
         if (cells.size() == 1) {
             outPairs.add(new String[]{"", cells.get(0)});
         } else if (cells.size() == 2) {
-            // Có thể là [STT, IMEI] hoặc [SKU_CODE, IMEI]
             if (cells.get(0).matches("^[0-9]{1,5}$")) {
                 outPairs.add(new String[]{"", cells.get(1)});
             } else {
@@ -512,9 +487,6 @@ public class InventoryAndReceiptService {
         }
     }
 
-    /**
-     * CN 37 Bước 1-7: Tạo Phiếu nhập kho, kiểm tra Luhn 15 số cho toàn bộ lô N IMEI, tăng quantity (+N) & lưu product_serials (IN_STOCK).
-     */
     @Transactional
     public GoodsReceiptDetailDto createGoodsReceipt(User actor, CreateGoodsReceiptRequest req) {
         Long storeId = storeScopeGuard.requireTargetStoreId(actor, req.getStoreId());
@@ -553,7 +525,6 @@ public class InventoryAndReceiptService {
                     : List.of();
 
             if (Boolean.TRUE.equals(prod.getRequiresSerial())) {
-                // CN 37 Bước 3: Bắt buộc nạp đủ đúng N mã IMEI tương ứng
                 if (cleanedImeis.size() != qty) {
                     throw new AppException(HttpStatus.BAD_REQUEST, "RECEIPT_IMEI_COUNT_MISMATCH",
                             "Sản phẩm '" + prod.getName() + " (" + sku.getName()
@@ -584,7 +555,6 @@ public class InventoryAndReceiptService {
             totalCost = totalCost.add(line.getUnitCost().multiply(BigDecimal.valueOf(qty)));
         }
 
-        // CN 37 Bước 5: Kiểm tra chưa từng tồn tại trong DB
         if (!allBatchImeis.isEmpty()) {
             List<String> existing = productSerialRepository.findExistingSerialNumbers(allBatchImeis);
             if (!existing.isEmpty()) {
@@ -622,7 +592,6 @@ public class InventoryAndReceiptService {
                     .unitCost(line.getUnitCost())
                     .build());
 
-            // Khóa dòng Pessimistic Lock hoặc khởi tạo dòng tồn kho mới cho cặp (store_id, sku_id)
             StoreInventory inv = storeInventoryRepository.findByStoreIdAndSkuIdForUpdate(storeId, sku.getId())
                     .orElseGet(() -> StoreInventory.builder()
                             .store(store)
@@ -709,9 +678,6 @@ public class InventoryAndReceiptService {
         return toReceiptDto(gr, items, imeisBySku, userNames);
     }
 
-    /**
-     * CN 37 Bước 2 & CN 20 Bước 6: Điều chỉnh kiểm kê tăng/giảm (ràng buộc cứng newQuantity >= reservedQuantity).
-     */
     @Transactional
     public DetailedInventoryRowDto adjustStocktake(User actor, StocktakeAdjustRequest req) {
         Long storeId = storeScopeGuard.requireTargetStoreId(actor, req.getStoreId());
@@ -827,7 +793,6 @@ public class InventoryAndReceiptService {
                 .note("Biên bản kiểm kê (" + (delta > 0 ? "+" + delta : delta) + "): " + req.getReason().trim())
                 .build());
 
-        // Tải lại dòng đầy đủ thông tin category/brand để trả về
         return storeInventoryRepository.findDetailedByOptionalStoreId(storeId).stream()
                 .filter(si -> si.getId().equals(saved.getId()))
                 .findFirst()

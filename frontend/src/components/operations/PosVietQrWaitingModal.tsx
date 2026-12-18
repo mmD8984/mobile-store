@@ -67,13 +67,15 @@ export const PosVietQrWaitingModal: React.FC<PosVietQrWaitingModalProps> = ({
     return () => window.clearInterval(timer);
   }, [activeOrder, isCancelled]);
 
+  const activeOrderId = activeOrder?.id;
+
   useEffect(() => {
-    if (!activeOrder || isCancelled) return;
+    if (!activeOrderId || isCancelled) return;
 
     let stopped = false;
     const poll = async () => {
       try {
-        const latest = await posAndInventoryService.getPosOrderDetail(activeOrder.id);
+        const latest = await posAndInventoryService.getPosOrderDetail(activeOrderId);
         if (stopped) return;
         setLiveOrder(latest);
 
@@ -90,7 +92,7 @@ export const PosVietQrWaitingModal: React.FC<PosVietQrWaitingModalProps> = ({
           onPaymentConfirmed(latest);
         }
       } catch {
-        // Bỏ qua lỗi mạng tạm thời trong chu kỳ polling
+        return;
       }
     };
 
@@ -99,8 +101,7 @@ export const PosVietQrWaitingModal: React.FC<PosVietQrWaitingModalProps> = ({
       stopped = true;
       window.clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeOrder?.id, isCancelled, onPaymentConfirmed, showToast]);
+  }, [activeOrderId, isCancelled, onPaymentConfirmed, showToast]);
 
   if (!activeOrder || !info) return null;
 

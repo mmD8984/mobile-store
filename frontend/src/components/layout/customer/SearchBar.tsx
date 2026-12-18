@@ -173,7 +173,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </button>
       </form>
 
-      {/* Bảng gợi ý sản phẩm tức thời */}
       <AnimatePresence>
         {isOpen && catalogProducts.length > 0 && (
           <motion.div

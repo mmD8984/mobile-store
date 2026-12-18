@@ -146,7 +146,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
   return (
     <div className="rounded-3xl border border-line bg-container p-4 sm:p-5 space-y-4 shadow-sm">
-      {/* Row 1: Type Tabs + Keyword + Sort */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 flex-wrap">
           {typeTabs.map((tab) => (
@@ -205,7 +204,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Subcategories */}
       {subcategories.length > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-line/60">
           <span className="text-[11.5px] font-semibold text-fg-subtle mr-1">
@@ -231,7 +229,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
         </div>
       )}
 
-      {/* Row 3: Brands */}
       {brands.length > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[11.5px] font-semibold text-fg-subtle mr-1">
@@ -257,7 +254,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
         </div>
       )}
 
-      {/* Row 3b: Dynamic Technical Specification Filters per Category */}
       {specTemplate.length > 0 && onToggleSpec && (
         <div className="rounded-2xl bg-muted/35 border border-line/70 p-3 space-y-2.5">
           <div className="flex items-center gap-1.5 text-[12px] font-bold text-fg">
@@ -304,7 +300,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
         </div>
       )}
 
-      {/* Row 3c: Device Compatibility Selector for Accessories & Parts */}
       {showDeviceSelector && onSelectDeviceModelSlug && (
         <div className="rounded-2xl bg-accent-tint/35 border border-accent-strong/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
@@ -366,7 +361,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
         </div>
       )}
 
-      {/* Row 4: Price Range & Stock Status */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line/60">
         <div className="flex flex-wrap items-center gap-1.5">
           <SlidersHorizontal className="w-3.5 h-3.5 text-fg-subtle mr-1" />

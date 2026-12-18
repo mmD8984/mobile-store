@@ -14,11 +14,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-/**
- * Khởi tạo tự động mã ưu đãi SEPAY2K chỉ trong môi trường phát triển (dev)
- * giúp đưa đơn phụ kiện cáp sạc 129.000đ (nhận tại cửa hàng / POS) về đúng 2.000đ
- * để kiểm thử chuyển tiền thật qua SePay VietQR mà không sửa dữ liệu 100 sản phẩm chuẩn hóa.
- */
 @Component
 @Profile("dev")
 @RequiredArgsConstructor

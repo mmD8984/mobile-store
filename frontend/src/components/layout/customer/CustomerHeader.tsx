@@ -8,15 +8,13 @@ import { CartButton } from './CartButton';
 import { Navigation } from './Navigation';
 import { NotificationBell } from './NotificationBell';
 
-export const Header: React.FC = () => {
+export const CustomerHeader: React.FC = () => {
   const { theme, toggleTheme } = useUiStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 bg-container/95 backdrop-blur-md border-b border-line shadow-sm">
-      {/* Hàng 1 (Hàng chính): Nút Menu di động + Logo + Ô Tìm kiếm trung tâm + Thao tác cá nhân */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Cụm trái: Nút mở menu trên điện thoại + Logo thương hiệu */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -46,12 +44,10 @@ export const Header: React.FC = () => {
           </Link>
         </div>
 
-        {/* Cụm giữa (Máy tính & Máy tính bảng): Ô tìm kiếm sản phẩm nổi bật */}
         <div className="hidden md:flex flex-1 justify-center min-w-0">
           <SearchBar variant="desktop" />
         </div>
 
-        {/* Cụm phải: Khu vực thao tác cá nhân (Giao diện, Tài khoản, Giỏ hàng) */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             type="button"
@@ -83,12 +79,10 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* Hàng Tìm kiếm riêng trên điện thoại giúp nhập liệu thoải mái, không tràn ngang */}
       <div className="md:hidden px-3 pb-2.5">
         <SearchBar variant="mobile" />
       </div>
 
-      {/* Hàng 2 (Máy tính): Thanh Danh mục & Điều hướng + Drawer Menu trên Điện thoại */}
       <Navigation
         mobileMenuOpen={mobileMenuOpen}
         onCloseMobileMenu={() => setMobileMenuOpen(false)}
@@ -96,5 +90,3 @@ export const Header: React.FC = () => {
     </header>
   );
 };
-
-export const CustomerHeader = Header;

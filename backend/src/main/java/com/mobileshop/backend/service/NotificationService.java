@@ -17,9 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * CN 25, CN 29: Quản lý Thông báo người dùng trong ứng dụng.
- */
 @Service
 @RequiredArgsConstructor
 public class NotificationService {

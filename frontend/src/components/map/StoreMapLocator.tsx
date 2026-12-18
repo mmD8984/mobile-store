@@ -56,7 +56,6 @@ export const StoreMapLocator: React.FC<StoreMapLocatorProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Cột trái: Danh sách cửa hàng */}
       <div className="lg:col-span-5 flex flex-col gap-3">
         <div className="rounded-2xl border border-line bg-muted/50 p-3.5 space-y-1.5">
           <div className="flex items-center gap-2 font-semibold text-caption text-fg">
@@ -157,7 +156,6 @@ export const StoreMapLocator: React.FC<StoreMapLocatorProps> = ({
         </div>
       </div>
 
-      {/* Cột phải: Bản đồ */}
       <div className="lg:col-span-7 flex flex-col rounded-2xl border border-line bg-container overflow-hidden min-h-[460px]">
         <div className="px-4 py-3 bg-muted border-b border-line flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">

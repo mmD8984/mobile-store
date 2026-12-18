@@ -123,7 +123,6 @@ export function extractSelectableDimensions(skus: ProductSku[]): VariantDimensio
   }
 
   const allEntries = Array.from(valuesByCanonical.entries());
-  // Hide fixed technical sub-attributes (such as invariant RAM when color/rom already vary)
   const varyingEntries = allEntries.filter(([, vals]) => vals.length > 1);
   const chosenEntries =
     varyingEntries.length > 0

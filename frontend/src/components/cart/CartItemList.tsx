@@ -28,7 +28,6 @@ export const CartItemList: React.FC<CartItemListProps> = ({
 }) => {
   return (
     <div className="rounded-3xl border border-line bg-container overflow-hidden shadow-sm">
-      {/* Header Toolbar */}
       <div className="px-5 py-3.5 bg-muted/40 border-b border-line flex items-center justify-between gap-3 text-caption">
         <label className="inline-flex items-center gap-2.5 font-semibold text-fg cursor-pointer select-none">
           <input
@@ -52,7 +51,6 @@ export const CartItemList: React.FC<CartItemListProps> = ({
         )}
       </div>
 
-      {/* Items */}
       <div className="divide-y divide-line">
         {items.map((item) => {
           const hasSavings = item.listPrice > item.unitPrice;

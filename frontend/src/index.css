@@ -13,19 +13,14 @@
   --erp-fg-subtle: #929FB1;
   --erp-line: #D3DBE4;
   --erp-line-strong: #C3CED7;
-  --erp-action-border: #B0BECB;
   --erp-action: #181D25;
   --erp-action-hover: #1F2633;
   --erp-on-action: #FFFFFF;
-  --erp-inverse: #181D25;
-  --erp-on-inverse: #FFFFFF;
   --erp-accent: #70FC8E;
   --erp-accent-tint: #F1FFF4;
-  --erp-accent-mid: #5CDF78;
   --erp-accent-strong: #4AC263;
   --erp-on-accent: #0A0D11;
   --erp-link: #3765F6;
-  --erp-link-ring: rgba(55, 101, 246, 0.2);
   --erp-danger: #E53E3E;
   --erp-danger-tint: #FFEDED;
   --erp-warning: #F07000;
@@ -34,7 +29,6 @@
   --erp-success-tint: #EFFAF0;
   --erp-info: #0070F3;
   --erp-info-tint: #E5F1FF;
-  --erp-idle: #B0BECB;
   --erp-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
   --erp-shadow-button: 0 3px 6px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.09);
   color-scheme: light;
@@ -50,19 +44,14 @@
   --erp-fg-subtle: #606E80;
   --erp-line: #27313F;
   --erp-line-strong: #2F3B4C;
-  --erp-action-border: #404B5A;
   --erp-action: #FFFFFF;
   --erp-action-hover: #EDF0F2;
   --erp-on-action: #0A0D11;
-  --erp-inverse: #FFFFFF;
-  --erp-on-inverse: #181D25;
   --erp-accent: #70FC8E;
   --erp-accent-tint: #07200C;
-  --erp-accent-mid: #5CDF78;
   --erp-accent-strong: #70FC8E;
   --erp-on-accent: #0A0D11;
   --erp-link: #658AFF;
-  --erp-link-ring: rgba(101, 138, 255, 0.28);
   --erp-danger: #FF5252;
   --erp-danger-tint: #450000;
   --erp-warning: #FF902E;
@@ -71,7 +60,6 @@
   --erp-success-tint: #24392F;
   --erp-info: #5CA7FF;
   --erp-info-tint: #002249;
-  --erp-idle: #606E80;
   --erp-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
   --erp-shadow-button: 0 3px 6px rgba(0, 0, 0, 0.35), 0 10px 10px rgba(0, 0, 0, 0.25);
   color-scheme: dark;
@@ -167,7 +155,6 @@
     scrollbar-width: none;
   }
 
-  /* Khung trang đăng nhập vừa khít 1 màn hình máy tính, tự cho phép cuộn khi màn hình quá thấp hoặc trên điện thoại */
   .auth-viewport-shell {
     min-height: 100vh;
     min-height: 100dvh;

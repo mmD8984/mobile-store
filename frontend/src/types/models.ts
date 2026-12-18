@@ -522,16 +522,3 @@ export interface WarrantyRecord {
   remainingDays: number;
   replacedByImei?: string | null;
 }
-
-export interface ProductReview {
-  id: number;
-  productId: number;
-  skuName: string;
-  userId?: number;
-  userFullName?: string;
-  reviewerName?: string;
-  rating: number;
-  content: string;
-  isVerifiedPurchase: boolean;
-  createdAt: string;
-}

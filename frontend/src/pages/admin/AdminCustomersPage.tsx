@@ -129,7 +129,6 @@ export const AdminCustomersPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Filters */}
       <div className="rounded-3xl border border-line bg-container p-4 flex flex-wrap items-center justify-between gap-3 text-caption shadow-sm">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="w-4 h-4 text-fg-subtle absolute left-3 top-1/2 -translate-y-1/2" />
@@ -250,7 +249,6 @@ export const AdminCustomersPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Hồ sơ 360 Độ */}
       <Modal
         isOpen={Boolean(detail)}
         onClose={() => setDetail(null)}
@@ -264,7 +262,6 @@ export const AdminCustomersPage: React.FC = () => {
       >
         {detail && (
           <div className="space-y-5 text-caption">
-            {/* Read-only Identity + Lock Button */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="p-3.5 rounded-2xl border border-line bg-muted/30 space-y-1">
                 <div className="text-[11px] font-bold uppercase text-fg-subtle">
@@ -314,7 +311,6 @@ export const AdminCustomersPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Internal Care Notes & Tags */}
             <div className="p-4 rounded-2xl border border-line bg-muted/20 space-y-3">
               <div className="font-bold text-fg">Ghi chú chăm sóc nội bộ &amp; Nhãn phân loại</div>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -347,7 +343,6 @@ export const AdminCustomersPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Owned IMEI Devices */}
             <div className="rounded-2xl border border-line overflow-hidden">
               <div className="px-4 py-2.5 bg-muted/60 border-b border-line font-bold text-fg flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-accent-strong" />
@@ -392,7 +387,6 @@ export const AdminCustomersPage: React.FC = () => {
               )}
             </div>
 
-            {/* Recent Orders */}
             <div className="rounded-2xl border border-line overflow-hidden">
               <div className="px-4 py-2.5 bg-muted/60 border-b border-line font-bold text-fg">
                 Lịch sử đơn hàng ({detail.orders.length})

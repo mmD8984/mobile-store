@@ -5,9 +5,6 @@ import org.springframework.http.HttpStatus;
 
 import java.util.regex.Pattern;
 
-/**
- * Tiện ích chuẩn hóa và kiểm tra định dạng số điện thoại di động Việt Nam (10 chữ số bắt đầu bằng 0).
- */
 public final class PhoneNumberUtils {
 
     private static final Pattern VIETNAM_MOBILE_PATTERN =
@@ -16,10 +13,6 @@ public final class PhoneNumberUtils {
     private PhoneNumberUtils() {
     }
 
-    /**
-     * Chuẩn hóa số điện thoại về dạng 10 chữ số bắt đầu bằng 0 (ví dụ +84976137402 hoặc 84976137402 -> 0976137402)
-     * và xác thực đúng đầu số di động Việt Nam hiện hành.
-     */
     public static String normalizeVietnamMobile(String rawPhone) {
         if (rawPhone == null || rawPhone.isBlank()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_PHONE_NUMBER",
@@ -40,9 +33,6 @@ public final class PhoneNumberUtils {
         return cleaned;
     }
 
-    /**
-     * Chuyển đổi số di động Việt Nam sang chuẩn quốc tế E.164 (+84xxxxxxxxx) cho Twilio Verify API.
-     */
     public static String toVietnamE164Format(String rawPhone) {
         String normalizedLocal = normalizeVietnamMobile(rawPhone);
         return "+84" + normalizedLocal.substring(1);

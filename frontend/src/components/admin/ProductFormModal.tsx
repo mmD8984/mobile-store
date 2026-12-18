@@ -47,7 +47,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [sourceUrl, setSourceUrl] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  // Initial SKU when creating a new parent product
   const [skuCode, setSkuCode] = useState('');
   const [skuColor, setSkuColor] = useState('Đen');
   const [skuRom, setSkuRom] = useState('256GB');
@@ -296,7 +295,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           </label>
         </div>
 
-        {/* Representative Image Upload (No fake stock image fallback) */}
         <div className="space-y-1.5">
           <label className="block text-caption font-semibold text-fg">
             Ảnh đại diện sản phẩm (đúng mẫu thực tế; để trống nếu chưa có ảnh xác thực)

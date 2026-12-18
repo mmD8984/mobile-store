@@ -33,14 +33,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Kiểm thử tích hợp toàn diện cho luồng Thanh toán VietQR Tự động qua SePay Webhook (BIDV VA):
- * - Xác thực bảo mật Authorization: Apikey.
- * - Website Checkout VIETQR (hạn 15p, ảnh qr.sepay.vn, bóc tách mã đơn xóa dấu '-', khớp chính xác từng đồng).
- * - Chặn tự động PAID khi chuyển thiếu / chuyển dư tiền (vẫn trả 200 OK cho SePay + cảnh báo Admin).
- * - Bán hàng tại quầy POS VIETQR (tạm giữ tồn + khóa IMEI RESERVED_ORDER, chặn thu ngân chuyển tay, tự động COMPLETED khi nhận Webhook).
- * - Hủy phiên chờ POS & Xử lý tiền về muộn sau 15 phút (Online khôi phục giữ hàng / POS chuyển REFUND_PENDING).
- */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -55,9 +47,6 @@ class SepayVietQrIntegrationTests {
 
     @Autowired
     private UserRepository userRepository;
-
-    @Autowired
-    private ProductSkuRepository productSkuRepository;
 
     @Autowired
     private ProductSerialRepository productSerialRepository;
@@ -165,7 +154,6 @@ class SepayVietQrIntegrationTests {
         long expectedVnd = new BigDecimal(orderData.path("totalAmount").asText())
                 .setScale(0, RoundingMode.HALF_UP).longValue();
 
-        // Giả lập nội dung chuyển khoản thực tế bị ngân hàng xóa dấu gạch ngang '-'
         String strippedCode = orderCode.replace("-", "");
         Map<String, Object> webhookPayload = jsonMap(
                 "id", 880011,
@@ -190,7 +178,6 @@ class SepayVietQrIntegrationTests {
                 .andExpect(jsonPath("$.paymentStatus").value("PAID"))
                 .andExpect(jsonPath("$.idempotentDuplicate").value(false));
 
-        // Kiểm tra Polling API của khách hàng trả về PAID ngay lập tức
         mockMvc.perform(get("/api/v1/orders/my-orders/" + orderId)
                         .header("Authorization", customerBearer))
                 .andExpect(status().isOk())
@@ -224,7 +211,6 @@ class SepayVietQrIntegrationTests {
         long expectedVnd = new BigDecimal(orderData.path("totalAmount").asText())
                 .setScale(0, RoundingMode.HALF_UP).longValue();
 
-        // 1. Chuyển thiếu 1.000đ
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -241,7 +227,6 @@ class SepayVietQrIntegrationTests {
                 .andExpect(jsonPath("$.resolution").value("AMOUNT_MISMATCH_PENDING_ADMIN"))
                 .andExpect(jsonPath("$.paymentStatus").value("UNPAID"));
 
-        // 2. Chuyển dư 5.000đ
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -285,7 +270,6 @@ class SepayVietQrIntegrationTests {
         int qtyBefore = invBefore.getQuantity();
         int resBefore = invBefore.getReservedQuantity();
 
-        // 1. Thu ngân tạo đơn POS chọn VIETQR -> PENDING & UNPAID, giữ chỗ reserved_quantity + IMEI RESERVED_ORDER
         MvcResult posCreateRes = mockMvc.perform(post("/api/v1/pos/orders")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -321,7 +305,6 @@ class SepayVietQrIntegrationTests {
         assertThat(productSerialRepository.findById(inStockPhoneSerial.getId()).orElseThrow().getStatus())
                 .isEqualTo("RESERVED_ORDER");
 
-        // 2. Chặn tuyệt đối thu ngân tự ý chuyển trạng thái thủ công khi chưa nhận Webhook
         mockMvc.perform(patch("/api/v1/orders/manage/" + posOrderId + "/status")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -332,7 +315,6 @@ class SepayVietQrIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("POS_MANUAL_TRANSITION_FORBIDDEN"));
 
-        // 3. SePay bắn Webhook khớp chính xác tiền -> Tự động COMPLETED + PAID + trừ tồn vật lý + SOLD IMEI + ACTIVE bảo hành
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -349,7 +331,6 @@ class SepayVietQrIntegrationTests {
                 .andExpect(jsonPath("$.orderStatus").value("COMPLETED"))
                 .andExpect(jsonPath("$.paymentStatus").value("PAID"));
 
-        // 4. Endpoint Polling của POS trả về COMPLETED & PAID để mở phiếu in hóa đơn
         mockMvc.perform(get("/api/v1/pos/orders/" + posOrderId)
                         .header("Authorization", staffStore1Bearer))
                 .andExpect(status().isOk())
@@ -369,7 +350,6 @@ class SepayVietQrIntegrationTests {
     @Test
     @DisplayName("SePay #5: Hủy phiên POS VIETQR trả IMEI về IN_STOCK & Xử lý Tiền về muộn sau 15 phút (Online khôi phục / POS REFUND_PENDING)")
     void cancelPosSessionAndLatePaymentHandlingShouldBeConsistent() throws Exception {
-        // Phần A: Hủy phiên POS VIETQR -> trả IMEI về IN_STOCK; nếu tiền về muộn sau đó -> chuyển REFUND_PENDING an toàn
         ProductSerial serial = productSerialRepository.findAll().stream()
                 .filter(ps -> "IN_STOCK".equals(ps.getStatus()) && Long.valueOf(1L).equals(ps.getCurrentStoreId()))
                 .findFirst()
@@ -422,7 +402,6 @@ class SepayVietQrIntegrationTests {
                 .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.paymentStatus").value("REFUND_PENDING"));
 
-        // Phần B: Đơn Website VIETQR quá 15 phút bị Cronjob hủy -> Tiền về muộn khi kho còn hàng -> Tự khôi phục PENDING & PAID
         ProductSku accessorySku = findInStockAccessoryAtStore1();
         MvcResult webCreate = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)

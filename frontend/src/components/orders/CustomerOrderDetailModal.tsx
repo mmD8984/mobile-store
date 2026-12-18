@@ -76,7 +76,6 @@ export const CustomerOrderDetailModal: React.FC<
           )}
         </div>
 
-        {/* Click & Collect Pickup Banner */}
         {order.orderChannel === 'CLICK_AND_COLLECT' && order.pickupCode && (
           <div className="p-3.5 rounded-2xl bg-accent-tint/60 border border-accent-strong/30 flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
@@ -102,7 +101,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         )}
 
-        {/* Shipping & Store Info */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-3.5 rounded-2xl border border-line bg-muted/30 space-y-1">
             <div className="text-[11px] font-bold uppercase text-fg-subtle">
@@ -134,7 +132,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         </div>
 
-        {/* Sub-orders when Split Order (CN 24) */}
         {order.subOrders && order.subOrders.length > 0 && (
           <div className="rounded-2xl border border-warning/35 bg-warning-tint/30 p-4 space-y-3">
             <div className="font-bold text-fg flex items-center gap-1.5">
@@ -175,7 +172,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         )}
 
-        {/* 3PL Shipment Tracking (CN 41) */}
         {order.shipment && (
           <div className="rounded-2xl border border-line bg-muted/25 p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -213,7 +209,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         )}
 
-        {/* VAT E-Invoice (CN 42) */}
         {order.vatInvoice && (
           <div className="rounded-2xl border border-accent-strong/30 bg-accent-tint/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
@@ -260,7 +255,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         )}
 
-        {/* Items */}
         <div className="rounded-2xl border border-line overflow-hidden">
           <div className="px-4 py-2.5 bg-muted/60 border-b border-line font-bold text-fg">
             Sản phẩm trong đơn ({order.items.length})
@@ -334,7 +328,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         </div>
 
-        {/* Payment Summary */}
         <div className="p-4 rounded-2xl border border-line bg-muted/30 space-y-1.5">
           <div className="flex justify-between text-fg-muted">
             <span>Phương thức thanh toán</span>
@@ -404,7 +397,6 @@ export const CustomerOrderDetailModal: React.FC<
           </div>
         </div>
 
-        {/* Status Timeline */}
         {order.histories && order.histories.length > 0 && (
           <div className="space-y-2.5">
             <h4 className="m-0 text-meta font-bold text-fg flex items-center gap-1.5">

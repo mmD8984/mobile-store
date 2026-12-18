@@ -12,11 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Mục 2.2: Kiểm tra cấu hình bảo mật bắt buộc ngay khi khởi động ứng dụng.
- * - Tuyệt đối chặn khởi động môi trường Production (prod) nếu thiếu secret bắt buộc,
- *   sử dụng placeholder, khóa thử nghiệm Cloudflare Turnstile hoặc bật chế độ Sandbox.
- */
 @Component
 @Slf4j
 public class ProductionConfigValidator implements InitializingBean {

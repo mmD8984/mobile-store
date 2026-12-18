@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -73,7 +73,6 @@ export const CartAndCheckoutPage: React.FC = () => {
   const showToast = useUiStore((s) => s.showToast);
   const { stores: catalogStores, fetchCatalog } = useCatalogStore();
 
-  // Kênh nhận hàng: DELIVERY (Giao tận nơi) hoặc CLICK_AND_COLLECT (Nhận tại cửa hàng 24h)
   const [channel, setChannel] = useState<OrderChannel>(() => {
     const urlCh = searchParams.get('channel');
     if (urlCh === 'CLICK_AND_COLLECT' || urlCh === 'DELIVERY') return urlCh;
@@ -102,23 +101,19 @@ export const CartAndCheckoutPage: React.FC = () => {
   const [orderNote, setOrderNote] = useState('');
   const [geocodingBusy, setGeocodingBusy] = useState(false);
 
-  // Đơn vị vận chuyển 3PL (CN 41) & Xác nhận tách đơn đa kho (CN 24)
   const [carrierCode, setCarrierCode] = useState<'GHN' | 'GHTK'>('GHN');
   const [carrierQuotes, setCarrierQuotes] = useState<CarrierQuote[]>([]);
   const [allowSplitOrder, setAllowSplitOrder] = useState<boolean>(false);
 
-  // Thanh toán (CN 13)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VIETQR');
   const [evaluation, setEvaluation] = useState<FulfillmentEvaluation | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
 
-  // Voucher (CN 40)
   const [availableVouchers, setAvailableVouchers] = useState<VoucherItem[]>([]);
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState<VoucherPreviewResult | null>(null);
   const [voucherBusy, setVoucherBusy] = useState(false);
 
-  // Điểm thưởng VIP Loyalty & Xác thực OTP >= 50 điểm (CN 43)
   const [loyaltySummary, setLoyaltySummary] = useState<LoyaltySummary | null>(null);
   const [pointsToRedeem, setPointsToRedeem] = useState<number>(0);
   const [loyaltyOtpCode, setLoyaltyOtpCode] = useState<string>('');
@@ -128,7 +123,6 @@ export const CartAndCheckoutPage: React.FC = () => {
   } | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
 
-  // Hóa đơn điện tử VAT cho công ty (CN 42)
   const [requiresVatInvoice, setRequiresVatInvoice] = useState<boolean>(false);
   const [buyerTaxCode, setBuyerTaxCode] = useState('');
   const [buyerCompanyName, setBuyerCompanyName] = useState('');
@@ -258,19 +252,20 @@ export const CartAndCheckoutPage: React.FC = () => {
   ]);
 
   const subtotal = getSubtotal();
+  const appliedVoucherRef = useRef(appliedVoucher);
+  appliedVoucherRef.current = appliedVoucher;
 
-  // Tự động kiểm tra lại voucher nếu tạm tính thay đổi
   useEffect(() => {
-    if (!appliedVoucher) return;
-    if (subtotal <= 0 || subtotal < appliedVoucher.minOrderAmount) {
+    const currentVoucher = appliedVoucherRef.current;
+    if (!currentVoucher) return;
+    if (subtotal <= 0 || subtotal < currentVoucher.minOrderAmount) {
       setAppliedVoucher(null);
       return;
     }
     promotionAndLoyaltyService
-      .previewVoucher(appliedVoucher.code, subtotal)
+      .previewVoucher(currentVoucher.code, subtotal)
       .then(setAppliedVoucher)
       .catch(() => setAppliedVoucher(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtotal]);
 
   const chosenStoreMatch = useMemo(() => {
@@ -284,7 +279,6 @@ export const CartAndCheckoutPage: React.FC = () => {
     );
   }, [evaluation, selectedStoreId]);
 
-  // Lấy báo giá vận chuyển GHN / GHTK thực tế từ Backend (CN 41)
   useEffect(() => {
     if (channel !== 'DELIVERY' || selectedItems.length === 0) {
       setCarrierQuotes([]);
@@ -360,7 +354,6 @@ export const CartAndCheckoutPage: React.FC = () => {
     subtotal + estimatedShippingFee - voucherDiscount - loyaltyDiscount
   );
 
-  // Danh sách showroom khả dụng cho Click & Collect (CN 25)
   const clickCollectStores = useMemo(() => {
     if (!evaluation) return [];
     return evaluation.storeEvaluations.filter((st) => st.canFulfillAllItems);
@@ -673,7 +666,6 @@ export const CartAndCheckoutPage: React.FC = () => {
         onSubmit={handlePlaceOrder}
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        {/* Left Column */}
         <div className="lg:col-span-8 space-y-5">
           {items.length > 0 && (
             <CartItemList
@@ -699,7 +691,6 @@ export const CartAndCheckoutPage: React.FC = () => {
             />
           )}
 
-          {/* Chọn hình thức nhận hàng: Giao tận nơi vs Nhận tại cửa hàng 24h (CN 25) */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">
             <h3 className="m-0 text-subsection font-bold text-fg">
               Hình thức nhận sản phẩm
@@ -781,7 +772,6 @@ export const CartAndCheckoutPage: React.FC = () => {
                 onDetectBrowserGps={detectBrowserGps}
               />
 
-              {/* Đơn vị vận chuyển 3PL (CN 41) */}
               {carrierQuotes.length > 0 && (
                 <div className="rounded-3xl border border-line bg-container p-5 space-y-3 shadow-sm">
                   <h3 className="m-0 text-subsection font-bold text-fg flex items-center gap-2">
@@ -839,7 +829,6 @@ export const CartAndCheckoutPage: React.FC = () => {
               />
             </>
           ) : (
-            /* Khu vực Nhận tại cửa hàng Click & Collect 24h (CN 25) */
             <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="m-0 text-subsection font-bold text-fg flex items-center gap-2">
@@ -936,7 +925,6 @@ export const CartAndCheckoutPage: React.FC = () => {
             </div>
           )}
 
-          {/* Xuất Hóa đơn điện tử GTGT (VAT) cho doanh nghiệp (CN 42) */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-3.5 shadow-sm">
             <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
               <div className="flex items-center gap-2.5">
@@ -1030,9 +1018,7 @@ export const CartAndCheckoutPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: Voucher, Loyalty, Payment & Order Summary */}
         <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
-          {/* Voucher Khuyến mại (CN 40) */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-3 shadow-sm">
             <h3 className="m-0 text-subsection font-bold text-fg flex items-center gap-2">
               <Ticket className="w-4 h-4 text-accent-strong" />
@@ -1100,7 +1086,6 @@ export const CartAndCheckoutPage: React.FC = () => {
             )}
           </div>
 
-          {/* Đổi điểm thưởng Thành viên VIP & OTP >= 50 điểm (CN 43) */}
           {loyaltySummary && loyaltySummary.currentPoints > 0 && (
             <div className="rounded-3xl border border-line bg-container p-5 space-y-3 shadow-sm">
               <div className="flex items-center justify-between gap-2">
@@ -1184,7 +1169,6 @@ export const CartAndCheckoutPage: React.FC = () => {
             </div>
           )}
 
-          {/* Payment Methods (CN 13) */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-2.5 shadow-sm">
             <h3 className="m-0 text-subsection font-bold text-fg flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-accent-strong" />
@@ -1239,7 +1223,6 @@ export const CartAndCheckoutPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Totals */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">
             <h3 className="m-0 text-subsection font-bold text-fg">
               Tóm tắt đơn hàng

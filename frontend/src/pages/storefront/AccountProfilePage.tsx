@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -60,12 +60,11 @@ export const AccountProfilePage: React.FC = () => {
   const [addrSaving, setAddrSaving] = useState(false);
   const [addrError, setAddrError] = useState<string | null>(null);
 
-  // Chỉnh sửa đánh giá của tôi (CN 33)
   const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
   const [editRating, setEditRating] = useState<number>(5);
   const [editContent, setEditContent] = useState<string>('');
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     setIsLoading(true);
     try {
       const [bundle, loyaltyRes, reviewsRes] = await Promise.all([
@@ -85,12 +84,11 @@ export const AccountProfilePage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadAll]);
 
   const accountChannel: 'PHONE' | 'GOOGLE' =
     profile?.accountType ||
@@ -326,7 +324,6 @@ export const AccountProfilePage: React.FC = () => {
 
       {activeTab === 'LOYALTY' && loyalty && (
         <div className="space-y-5">
-          {/* VIP Card */}
           <div className="rounded-3xl bg-gradient-to-br from-primary via-primary to-zinc-800 text-on-primary p-6 shadow-pop grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div className="md:col-span-7 space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-accent text-caption font-bold">
@@ -367,7 +364,6 @@ export const AccountProfilePage: React.FC = () => {
             </div>
           </div>
 
-          {/* All Tiers Benefits */}
           <div className="rounded-3xl border border-line bg-container p-5 space-y-3">
             <h2 className="m-0 text-subsection font-bold text-fg">
               Quyền lợi các hạng thẻ thành viên
@@ -409,7 +405,6 @@ export const AccountProfilePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Point Transactions History */}
           <div className="rounded-3xl border border-line bg-container overflow-hidden">
             <div className="px-5 py-3.5 border-b border-line font-bold text-fg">
               Lịch sử biến động điểm thưởng

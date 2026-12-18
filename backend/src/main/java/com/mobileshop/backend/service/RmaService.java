@@ -21,14 +21,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/**
- * CN 39: Quy trình Đổi/Trả Hàng & Thu hồi IMEI RMA 1-đổi-1 trong 30 ngày:
- * - Giữ nguyên lịch sử IMEI lỗi trong order_item_serials ở trạng thái RETURNED_DEFECTIVE (tuyệt đối không xóa).
- * - Khi đổi máy mới (EXCHANGE_SAME_SKU / EXCHANGE_OTHER_SKU): Quét IMEI mới (SOLD, kế thừa hạn bảo hành còn lại),
- *   liên kết replaced_by_serial_id từ IMEI cũ sang IMEI mới, trừ trực tiếp quantity (-1).
- * - Khi trả hàng hoàn tiền 1 máy trong lô N máy (RETURN_REFUND): Tính tiền hoàn riêng chiếc máy lỗi,
- *   chuyển đơn sang REFUND_PENDING để Kế toán hoàn tiền một phần (PARTIALLY_REFUNDED) hoặc toàn phần (REFUNDED).
- */
 @Service
 @RequiredArgsConstructor
 public class RmaService {
@@ -41,7 +33,6 @@ public class RmaService {
     private final OrderItemSerialRepository orderItemSerialRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final ProductSerialRepository productSerialRepository;
-    private final ProductSkuRepository productSkuRepository;
     private final StoreRepository storeRepository;
     private final StoreInventoryRepository storeInventoryRepository;
     private final InventoryTransactionRepository inventoryTransactionRepository;
@@ -87,7 +78,6 @@ public class RmaService {
         @NotBlank(message = "Mã IMEI chiếc máy lỗi không được để trống")
         private String defectiveImei;
 
-        // EXCHANGE_SAME_SKU | EXCHANGE_OTHER_SKU | RETURN_REFUND
         @NotBlank(message = "Phương án xử lý RMA là bắt buộc")
         private String rmaType;
 
@@ -96,7 +86,6 @@ public class RmaService {
 
         private String technicalAssessment;
 
-        // Bắt buộc khi rmaType là EXCHANGE_SAME_SKU hoặc EXCHANGE_OTHER_SKU
         private String replacementImei;
     }
 
@@ -243,9 +232,6 @@ public class RmaService {
         return list.stream().map(r -> mapToDto(r, orderMap.get(r.getOrderId()))).toList();
     }
 
-    /**
-     * CN 39 Bước 2-6: Thực thi Đổi máy mới 1-đổi-1 hoặc Trả hàng hoàn tiền 1 phần theo đúng mã IMEI lỗi.
-     */
     @Transactional
     public RmaDto executeRmaProcess(User actor, CreateRmaRequestInput req) {
         storeScopeGuard.requireStaffOrAdmin(actor);
@@ -308,7 +294,6 @@ public class RmaService {
         String rmaCode = "RMA-" + LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).format(DATE_FMT)
                 + "-" + String.format("%05d", (int) (Math.random() * 100_000));
 
-        // BƯỚC 4 (CN 39): Giữ nguyên lịch sử IMEI lỗi trong order_item_serials & chuyển RETURNED_DEFECTIVE (không cộng vào available_quantity!)
         defectiveItemSerial.setSerialStatus("RETURNED_DEFECTIVE");
         defectiveSerial.setStatus("RETURNED_DEFECTIVE");
         defectiveSerial.setWarrantyStatus("VOIDED_BY_RMA");
@@ -339,7 +324,6 @@ public class RmaService {
         BigDecimal refundAmount = BigDecimal.ZERO;
 
         if ("EXCHANGE_SAME_SKU".equals(rmaType) || "EXCHANGE_OTHER_SKU".equals(rmaType)) {
-            // BƯỚC 5 (CN 39): Xuất 01 máy mới đổi cho khách, kế thừa hạn bảo hành còn lại & gắn replaced_by_serial_id!
             if (req.getReplacementImei() == null || !ImeiValidator.is15Digits(req.getReplacementImei().trim())) {
                 throw new AppException(HttpStatus.BAD_REQUEST, "REPLACEMENT_IMEI_REQUIRED",
                         "Vui lòng quét mã IMEI 15 chữ số của chiếc máy mới xuất đổi cho khách.");
@@ -395,7 +379,6 @@ public class RmaService {
                     .note("Xuất 01 máy mới IMEI " + repImei + " đổi bảo hành RMA " + rmaCode)
                     .build());
 
-            // Kế thừa hạn bảo hành điện tử còn lại của chiếc máy gốc
             Instant inheritedActivatedAt = defectiveSerial.getWarrantyActivatedAt() != null ? defectiveSerial.getWarrantyActivatedAt() : now;
             Instant inheritedExpiresAt = defectiveSerial.getWarrantyExpiresAt() != null
                     ? defectiveSerial.getWarrantyExpiresAt()
@@ -437,14 +420,12 @@ public class RmaService {
                     .note("Hoàn tất đổi máy 1-đổi-1 (" + rmaCode + "): Thu hồi IMEI lỗi " + defectiveImei + " -> Xuất IMEI mới " + repImei)
                     .build());
         } else {
-            // BƯỚC 6 (CN 39): Trả hàng hoàn tiền riêng cho chiếc máy lỗi (hỗ trợ trả 1 máy trong lô N máy!)
             productSerialRepository.save(defectiveSerial);
             orderItemSerialRepository.save(defectiveItemSerial);
 
             refundAmount = calculateSingleUnitNetPaidAmount(lockedOrder, orderItem);
             String prevStatus = lockedOrder.getOrderStatus();
 
-            // Kiểm tra đơn còn bất kỳ sản phẩm hiệu lực nào không (các dòng phụ kiện hoặc N-1 máy còn lại vẫn đang SOLD)
             List<OrderItem> allItemsInOrder = orderItemRepository.findByOrderIdWithSku(lockedOrder.getId());
             List<OrderItemSerial> allSerialsInOrder = orderItemSerialRepository.findByOrderIdWithSerial(lockedOrder.getId());
             long remainingSoldSerials = allSerialsInOrder.stream()

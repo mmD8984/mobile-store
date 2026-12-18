@@ -49,7 +49,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
 
-  // Create modal
   const [createOpen, setCreateOpen] = useState(false);
   const [fromStoreId, setFromStoreId] = useState<number>(lockedStoreId || 1);
   const [toStoreId, setToStoreId] = useState<number>(2);
@@ -59,7 +58,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
   const [pickedQty, setPickedQty] = useState<number>(1);
   const [submitting, setSubmitting] = useState(false);
 
-  // Detail modal
   const [selected, setSelected] = useState<StockTransferRecord | null>(null);
   const [scanOutInputs, setScanOutInputs] = useState<Record<number, string>>({});
   const [inStockHints, setInStockHints] = useState<Record<number, string[]>>({});
@@ -291,7 +289,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
         </Button>
       </div>
 
-      {/* Filter */}
       <div className="flex flex-wrap items-center gap-1.5">
         {['ALL', 'PENDING', 'TRANSFER_HOLD', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED'].map(
           (st) => (
@@ -369,7 +366,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
         </div>
       )}
 
-      {/* Modal tạo phiếu điều chuyển */}
       <Modal
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
@@ -505,7 +501,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
         </form>
       </Modal>
 
-      {/* Modal xử lý chi tiết phiếu điều chuyển */}
       <Modal
         isOpen={Boolean(selected)}
         onClose={() => setSelected(null)}
@@ -639,7 +634,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
               })}
             </div>
 
-            {/* Đối soát nhận hàng tại kho đích (quét 100% N IMEI) */}
             {selected.status === 'IN_TRANSIT' &&
               canActAsDest &&
               expectedSerialsOnTransit.length > 0 && (
@@ -706,7 +700,6 @@ export const StockTransfersWorkspace: React.FC<StockTransfersWorkspaceProps> = (
                 </div>
               )}
 
-            {/* Action Bar */}
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-line">
               {selected.status === 'PENDING' && canActAsSource && (
                 <Button

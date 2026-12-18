@@ -20,7 +20,6 @@ export const ProductGalleryAndSpecs: React.FC<ProductGalleryAndSpecsProps> = ({
 }) => {
   return (
     <div className="space-y-5">
-      {/* Reusable Multi-Angle & Color-Aware Gallery */}
       <ProductGallery
         productName={product.name}
         thumbnailUrl={product.thumbnailUrl}
@@ -33,7 +32,6 @@ export const ProductGalleryAndSpecs: React.FC<ProductGalleryAndSpecsProps> = ({
         warrantyMonths={product.warrantyMonths}
       />
 
-      {/* Warranty & Policy Highlights */}
       <div className="rounded-2xl border border-line bg-container p-4 space-y-2.5 text-caption">
         <div className="font-semibold text-fg text-meta flex items-center gap-1.5">
           <ShieldCheck className="w-4 h-4 text-accent-strong" />
@@ -69,7 +67,6 @@ export const ProductGalleryAndSpecs: React.FC<ProductGalleryAndSpecsProps> = ({
         </div>
       </div>
 
-      {/* Compatible Devices */}
       {product.compatibleDeviceNames &&
         product.compatibleDeviceNames.length > 0 && (
           <div className="rounded-2xl border border-line bg-container p-4 space-y-2 text-caption">

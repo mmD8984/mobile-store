@@ -144,7 +144,6 @@ export const GoodsReceiptFormCard: React.FC<GoodsReceiptFormCardProps> = ({
         </div>
       )}
 
-      {/* Store & Supplier */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
         {lockedStoreId === undefined && (
           <div className="md:col-span-4">
@@ -188,7 +187,6 @@ export const GoodsReceiptFormCard: React.FC<GoodsReceiptFormCardProps> = ({
         </div>
       </div>
 
-      {/* Add SKU Line */}
       <div className="p-3.5 rounded-2xl bg-muted/40 border border-line flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <select
           aria-label="Chọn sản phẩm thêm vào phiếu nhập"
@@ -211,7 +209,6 @@ export const GoodsReceiptFormCard: React.FC<GoodsReceiptFormCardProps> = ({
         </Button>
       </div>
 
-      {/* Draft Lines */}
       {draftLines.length > 0 && (
         <div className="space-y-3">
           {draftLines.map((line) => (

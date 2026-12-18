@@ -5,10 +5,8 @@ import { CustomerLayout } from '@/components/layout/customer/CustomerLayout';
 import { StaffLayout } from '@/components/layout/staff/StaffLayout';
 import { AdminLayout } from '@/components/layout/admin/AdminLayout';
 
-// Khu vực xác thực dùng chung
 import { LoginPage } from '@/pages/storefront/LoginPage';
 
-// Khu vực Khách hàng (Storefront)
 import { HomePage } from '@/pages/storefront/HomePage';
 import { ProductDetailPage } from '@/pages/storefront/ProductDetailPage';
 import { StoreLocatorPage } from '@/pages/storefront/StoreLocatorPage';
@@ -17,7 +15,6 @@ import { CartAndCheckoutPage } from '@/pages/storefront/CartAndCheckoutPage';
 import { CustomerOrdersPage } from '@/pages/storefront/CustomerOrdersPage';
 import { AccountProfilePage } from '@/pages/storefront/AccountProfilePage';
 
-// Khu vực Nhân viên chi nhánh (/staff/*)
 import { StaffPosPage } from '@/pages/staff/StaffPosPage';
 import { StaffOrdersPage } from '@/pages/staff/StaffOrdersPage';
 import { StaffInventoryPage } from '@/pages/staff/StaffInventoryPage';
@@ -26,7 +23,6 @@ import { StaffGoodsReceiptsPage } from '@/pages/staff/StaffGoodsReceiptsPage';
 import { StaffRmaPage } from '@/pages/staff/StaffRmaPage';
 import { StaffWarrantyPage } from '@/pages/staff/StaffWarrantyPage';
 
-// Khu vực Quản trị Admin (/admin/*)
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { AdminOrdersPage } from '@/pages/admin/AdminOrdersPage';
 import { AdminVatInvoicesPage } from '@/pages/admin/AdminVatInvoicesPage';
@@ -48,10 +44,8 @@ import { AdminSettingsPage } from '@/pages/admin/AdminSettingsPage';
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
-      {/* Trang đăng nhập */}
       <Route path="/login" element={<LoginPage />} />
 
-      {/* 1. Khu vực Khách hàng */}
       <Route element={<CustomerLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/products/:slug" element={<ProductDetailPage />} />
@@ -83,11 +77,9 @@ export const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Điều hướng tương thích đường dẫn cũ */}
         <Route path="/my-orders" element={<Navigate to="/orders" replace />} />
       </Route>
 
-      {/* 2. Khu vực Nhân viên cửa hàng */}
       <Route
         path="/staff"
         element={
@@ -107,7 +99,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="*" element={<Navigate to="/staff/pos" replace />} />
       </Route>
 
-      {/* 3. Khu vực Quản trị Admin */}
       <Route
         path="/admin"
         element={
@@ -137,7 +128,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
       </Route>
 
-      {/* Mặc định */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

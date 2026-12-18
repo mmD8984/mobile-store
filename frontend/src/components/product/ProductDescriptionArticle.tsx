@@ -45,7 +45,6 @@ function parseDescriptionBlocks(raw: string): ArticleBlock[] {
       continue;
     }
 
-    // Markdown image ![alt](url)
     const imgMatch = line.match(/^!\[(.*?)\]\((.*?)\)$/);
     if (imgMatch && imgMatch[2]) {
       flushList();
@@ -58,7 +57,6 @@ function parseDescriptionBlocks(raw: string): ArticleBlock[] {
       continue;
     }
 
-    // Markdown heading ## or ###
     const headingMatch = line.match(/^#{1,4}\s+(.*)$/);
     if (headingMatch) {
       flushList();
@@ -67,7 +65,6 @@ function parseDescriptionBlocks(raw: string): ArticleBlock[] {
       continue;
     }
 
-    // Callout > ...
     if (line.startsWith('> ')) {
       flushList();
       flushPara();
@@ -75,7 +72,6 @@ function parseDescriptionBlocks(raw: string): ArticleBlock[] {
       continue;
     }
 
-    // Bullet item - or * or •
     const bulletMatch = line.match(/^[-*•]\s+(.*)$/);
     if (bulletMatch) {
       flushPara();
@@ -149,7 +145,6 @@ export const ProductDescriptionArticle: React.FC<
 
   return (
     <section className="rounded-3xl border border-line bg-container p-5 sm:p-6 space-y-4 shadow-sm">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
         <h2 className="m-0 text-section font-bold text-fg flex items-center gap-2">
           <FileText className="w-5 h-5 text-accent-strong shrink-0" />
@@ -160,7 +155,6 @@ export const ProductDescriptionArticle: React.FC<
         </span>
       </div>
 
-      {/* Dynamic Active Variant Strip */}
       {selectedSku && (
         <div className="p-3.5 rounded-2xl bg-muted/45 border border-line flex flex-wrap items-center justify-between gap-2 text-caption">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -183,7 +177,6 @@ export const ProductDescriptionArticle: React.FC<
         </div>
       )}
 
-      {/* Collapsible Article Body */}
       <div className="relative">
         <div
           className={`space-y-4 transition-all ${

@@ -26,7 +26,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,11 +36,6 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Bộ kiểm thử tích hợp toàn diện Giai đoạn 2 (13 chức năng) & Giai đoạn 3 (9 chức năng) + SQL Catalog (Mục 2.4).
- * Chạy trên PostgreSQL 17 (mobile_store_db) với @Transactional tự động rollback cuối mỗi test,
- * bảo toàn nguyên vẹn 100 sản phẩm, 212 SKU và 703 ảnh thực tế.
- */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -74,16 +68,7 @@ class Phase2AndPhase3ComprehensiveTests {
     private OrderRepository orderRepository;
 
     @Autowired
-    private OrderItemRepository orderItemRepository;
-
-    @Autowired
     private VoucherRepository voucherRepository;
-
-    @Autowired
-    private FlashSaleCampaignRepository flashSaleCampaignRepository;
-
-    @Autowired
-    private FlashSaleItemRepository flashSaleItemRepository;
 
     private static final String TEST_SEPAY_AUTH = "Apikey test-only-sepay-webhook-api-key-2026";
 
@@ -150,10 +135,6 @@ class Phase2AndPhase3ComprehensiveTests {
         adminBearer = "Bearer " + jwtService.generateToken(adminUser);
     }
 
-    // =========================================================================
-    // 1. MỤC 2.4, CN 21 & CN 22: SQL PAGED CATALOG + JSONB SPEC FILTER + DEVICE COMPATIBILITY
-    // =========================================================================
-
     @Test
     @DisplayName("Mục 2.4 & CN 21: Phân trang SQL + Bộ lọc thông số kỹ thuật động JSONB (@>) chính xác")
     void sqlPagedCatalogAndDynamicJsonbSpecFilter() throws Exception {
@@ -170,7 +151,6 @@ class Phase2AndPhase3ComprehensiveTests {
         JsonNode page1 = objectMapper.readTree(res.getResponse().getContentAsString()).get("data");
         int totalPhones = page1.get("totalElements").asInt();
 
-        // Lọc thông số kỹ thuật JSONB (ví dụ RAM = 12GB) phải nhỏ hơn tổng điện thoại và khớp thông số
         MvcResult filteredRes = mockMvc.perform(get("/api/v1/products/paged")
                         .param("productType", "PHONE")
                         .param("spec_ram", "12GB")
@@ -205,10 +185,6 @@ class Phase2AndPhase3ComprehensiveTests {
         }
     }
 
-    // =========================================================================
-    // 2. CN 23: CROSS-SELL COMBO CONDITIONAL DISCOUNT IN CART & CHECKOUT
-    // =========================================================================
-
     @Test
     @DisplayName("CN 23: Mua kèm phụ kiện trợ giá tự động giảm khi chọn máy chính và hủy giảm khi bỏ chọn máy chính")
     void cn23_crossSellComboConditionalPricingInCart() throws Exception {
@@ -227,7 +203,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .orElseThrow();
         ProductSku companionSku = productSkuRepository.findById(combo.getCompanionSku().getId()).orElseThrow();
 
-        // Thêm trọn bộ máy chính + phụ kiện mua kèm
         MvcResult addRes = mockMvc.perform(post("/api/v1/cart/items/combo")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -251,7 +226,6 @@ class Phase2AndPhase3ComprehensiveTests {
         BigDecimal discountedPrice = new BigDecimal(compRow.get("unitPrice").asText());
         assertThat(discountedPrice).isLessThan(companionSku.getSalePrice());
 
-        // Bỏ chọn máy chính -> phụ kiện tự động quay về giá bán lẻ gốc!
         MvcResult unselectRes = mockMvc.perform(patch("/api/v1/cart/items/" + mainSku.getId() + "/select")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -268,10 +242,6 @@ class Phase2AndPhase3ComprehensiveTests {
             }
         }
     }
-
-    // =========================================================================
-    // 3. CN 24: AUTOMATIC MULTI-WAREHOUSE SPLIT ORDER (PARENT + SUB-ORDERS)
-    // =========================================================================
 
     @Test
     @DisplayName("CN 24: Tự động tách đơn đa kho (Parent Order + Sub-orders) và hủy độc lập kiện con")
@@ -307,7 +277,6 @@ class Phase2AndPhase3ComprehensiveTests {
         storeInventoryRepository.save(StoreInventory.builder()
                 .store(store2).sku(skuOnlyStore2).quantity(5).reservedQuantity(0).transferHoldQuantity(0).build());
 
-        // Chưa bật allowSplitOrder -> từ chối 409 yêu cầu xác nhận tách kiện
         mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -330,7 +299,6 @@ class Phase2AndPhase3ComprehensiveTests {
                         ))))
                 .andExpect(status().isConflict());
 
-        // Bật allowSplitOrder = true -> tạo Parent Order + 2 Sub-orders tại Kho 1 và Kho 2
         MvcResult okRes = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -359,7 +327,6 @@ class Phase2AndPhase3ComprehensiveTests {
         JsonNode parentJson = objectMapper.readTree(okRes.getResponse().getContentAsString()).get("data");
         long sub1Id = parentJson.get("subOrders").get(0).get("id").asLong();
 
-        // Hủy riêng Kiện con 1 -> giải phóng tồn kho của kiện con 1, kiện con 2 vẫn giữ hàng bình thường
         mockMvc.perform(post("/api/v1/orders/my-orders/" + sub1Id + "/cancel")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -367,10 +334,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.orderStatus").value("CANCELLED"));
     }
-
-    // =========================================================================
-    // 4. CN 25, CN 29 & CN 30: CLICK & COLLECT 24H + CRONJOB TIMEOUT
-    // =========================================================================
 
     @Test
     @DisplayName("CN 25, CN 29 & CN 30: Đặt giữ nhận tại cửa hàng 24h, thông báo sẵn sàng và Cronjob tự hủy quá 24h")
@@ -411,7 +374,6 @@ class Phase2AndPhase3ComprehensiveTests {
         long orderId = objectMapper.readTree(createRes.getResponse().getContentAsString())
                 .get("data").get("id").asLong();
 
-        // Nhân viên chuyển PREPARING -> READY_FOR_PICKUP -> sinh thông báo cho khách hàng
         mockMvc.perform(patch("/api/v1/orders/manage/" + orderId + "/status")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -429,7 +391,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.unreadCount").value(greaterThanOrEqualTo(1)));
 
-        // Giả lập đơn quá hạn 24 giờ -> Cronjob quét tự động hủy đơn & nhả reserved_quantity về 0
         Order entity = orderRepository.findById(orderId).orElseThrow();
         entity.setPickupHoldExpiresAt(Instant.now().minusSeconds(60));
         orderRepository.saveAndFlush(entity);
@@ -444,10 +405,6 @@ class Phase2AndPhase3ComprehensiveTests {
         assertThat(invAfter.getReservedQuantity()).isZero();
         assertThat(invAfter.getAvailableQuantity()).isEqualTo(4);
     }
-
-    // =========================================================================
-    // 5. CN 26 & CN 30: SEPAY VIETQR 15M, WEBHOOK IDEMPOTENCY & LATE PAYMENT BRANCH A / B
-    // =========================================================================
 
     @Test
     @DisplayName("CN 26 & CN 30: SePay VietQR Idempotency + Tiền về muộn sau 15 phút (Nhánh A khôi phục & Nhánh B chờ hoàn tiền) + Chặn endpoint cổng cũ")
@@ -469,7 +426,6 @@ class Phase2AndPhase3ComprehensiveTests {
         StoreInventory inv = storeInventoryRepository.save(StoreInventory.builder()
                 .store(store1).sku(paySku).quantity(2).reservedQuantity(0).transferHoldQuantity(0).build());
 
-        // Tạo đơn VIETQR #1 -> Cronjob quét hết hạn 15 phút -> Tiền về muộn khi KHO VẪN CÒN HÀNG (Nhánh A: Khôi phục đơn!)
         MvcResult ord1Res = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -489,7 +445,6 @@ class Phase2AndPhase3ComprehensiveTests {
         String ord1Code = ord1Data.get("orderCode").asText();
         long ord1Amount = ord1Data.get("totalAmount").asLong();
 
-        // Đảm bảo các endpoint cổng cũ đã gỡ bỏ (/sandbox/complete, /ipn/VNPAY, /orders/{id}/create-url) không thể thực thi thanh toán
         mockMvc.perform(post("/api/v1/payments/sandbox/complete")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(jsonMap(
@@ -522,7 +477,6 @@ class Phase2AndPhase3ComprehensiveTests {
         assertThat(orderSchedulerService.sweepExpiredOnlinePaymentOrders()).isGreaterThanOrEqualTo(1);
         assertThat(orderRepository.findById(ord1Id).orElseThrow().getOrderStatus()).isEqualTo("CANCELLED");
 
-        // Bắn SePay Webhook hợp lệ đến muộn -> Nhánh A tự động giữ lại tồn kho và khôi phục đơn sang PENDING + PAID (BANK_TRANSFER)!
         long lateSepayIdA = System.nanoTime() % 1_000_000_000L;
         Map<String, Object> lateSepayA = jsonMap(
                 "id", lateSepayIdA,
@@ -545,7 +499,6 @@ class Phase2AndPhase3ComprehensiveTests {
 
         assertThat(orderRepository.findById(ord1Id).orElseThrow().getActualPaymentMethod()).isEqualTo("BANK_TRANSFER");
 
-        // Bắn lặp lại chính gói tin SePay Webhook đó lần 2 -> Idempotent (idempotentDuplicate = true)
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -553,7 +506,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.idempotentDuplicate").value(true));
 
-        // Tạo đơn VIETQR #2 cho chiếc cuối cùng -> hết hạn 15 phút -> khách khác mua hết sạch kho -> Tiền về muộn (Nhánh B: REFUND_PENDING!)
         MvcResult ord2Res = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -578,7 +530,6 @@ class Phase2AndPhase3ComprehensiveTests {
         orderRepository.saveAndFlush(ord2Entity);
         orderSchedulerService.sweepExpiredOnlinePaymentOrders();
 
-        // Làm cạn chiếc cuối cùng trong kho (quantity = 1 đang bị giữ bởi ord1)
         StoreInventory freshInv = storeInventoryRepository.findById(inv.getId()).orElseThrow();
         freshInv.setQuantity(freshInv.getReservedQuantity());
         storeInventoryRepository.saveAndFlush(freshInv);
@@ -603,10 +554,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.paymentStatus").value("REFUND_PENDING"));
     }
-
-    // =========================================================================
-    // 6. CN 38: INTER-BRANCH STOCK TRANSFER WITH 100% N IMEI SCAN OUT & IN
-    // =========================================================================
 
     @Test
     @DisplayName("CN 38: Điều chuyển kho liên chi nhánh (PENDING -> TRANSFER_HOLD -> IN_TRANSIT -> COMPLETED)")
@@ -637,7 +584,6 @@ class Phase2AndPhase3ComprehensiveTests {
         productSerialRepository.save(ProductSerial.builder()
                 .sku(trSku).currentStoreId(1L).serialNumber(imei2).status("IN_STOCK").build());
 
-        // 1. Tạo lệnh điều chuyển 2 máy từ Kho 1 -> Kho 2
         MvcResult createRes = mockMvc.perform(post("/api/v1/transfers")
                         .header("Authorization", adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -655,7 +601,6 @@ class Phase2AndPhase3ComprehensiveTests {
         long transferId = trJson.get("id").asLong();
         long itemId = trJson.get("items").get(0).get("id").asLong();
 
-        // 2. Kho 1 khóa giữ hàng TRANSFER_HOLD
         mockMvc.perform(post("/api/v1/transfers/" + transferId + "/hold")
                         .header("Authorization", staffStore1Bearer))
                 .andExpect(status().isOk())
@@ -666,7 +611,6 @@ class Phase2AndPhase3ComprehensiveTests {
         assertThat(invHold.getTransferHoldQuantity()).isEqualTo(2);
         assertThat(invHold.getAvailableQuantity()).isZero();
 
-        // 3. Quét mới 1/2 IMEI mà cố bấm Dispatch -> chặn!
         mockMvc.perform(post("/api/v1/transfers/" + transferId + "/items/" + itemId + "/scan-out")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -677,7 +621,6 @@ class Phase2AndPhase3ComprehensiveTests {
                         .header("Authorization", staffStore1Bearer))
                 .andExpect(status().isBadRequest());
 
-        // Quét đủ chiếc thứ 2 -> Dispatch sang IN_TRANSIT thành công
         mockMvc.perform(post("/api/v1/transfers/" + transferId + "/items/" + itemId + "/scan-out")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -689,7 +632,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("IN_TRANSIT"));
 
-        // 4. Kho 2 quét đối soát đủ 100% 2 mã IMEI -> COMPLETED!
         mockMvc.perform(post("/api/v1/transfers/" + transferId + "/receive")
                         .header("Authorization", staffStore2Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -705,21 +647,15 @@ class Phase2AndPhase3ComprehensiveTests {
         assertThat(destInv.getAvailableQuantity()).isEqualTo(2);
         assertThat(productSerialRepository.findBySerialNumberWithSkuAndProduct(imei1).orElseThrow().getCurrentStoreId()).isEqualTo(2L);
 
-        // Kiểm tra biên bản in HTML
         mockMvc.perform(get("/api/v1/transfers/" + transferId + "/print")
                         .header("Authorization", staffStore2Bearer))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(imei1)));
     }
 
-    // =========================================================================
-    // 7. CN 40, CN 42, CN 43: VOUCHER, FLASH SALE, VAT E-INVOICE & LOYALTY OTP >= 50
-    // =========================================================================
-
     @Test
     @DisplayName("CN 40, CN 42 & CN 43: Voucher + Tiêu >= 50 điểm bắt buộc OTP + Xuất Hóa đơn VAT tự động khi hoàn tất")
     void cn40_cn42_cn43_voucherLoyaltyOtpAndVatAutoIssue() throws Exception {
-        // Cấp cho khách 120 điểm thưởng ở hạng mặc định MEMBER (annualSpend = 0, tierId = 1, 0%) để test chuẩn xác ngưỡng >= 50 điểm bắt buộc OTP
         customerUser.setAnnualSpend(BigDecimal.ZERO);
         customerUser.setLoyaltyTierId((short) 1);
         customerUser.setLoyaltyPoints(120);
@@ -755,12 +691,10 @@ class Phase2AndPhase3ComprehensiveTests {
                 .isActive(true)
                 .build());
 
-        // Tra cứu MST doanh nghiệp
         mockMvc.perform(get("/api/v1/vat/lookup-tax-code/0100109106"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.companyName").isNotEmpty());
 
-        // Cố tiêu 60 điểm (>= 50) mà KHÔNG truyền mã OTP -> bị chặn 400!
         mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -776,7 +710,6 @@ class Phase2AndPhase3ComprehensiveTests {
                         ))))
                 .andExpect(status().isBadRequest());
 
-        // Gửi yêu cầu nhận mã OTP tiêu 60 điểm (nhận devOtpCode trong test profile)
         MvcResult otpRes = mockMvc.perform(post("/api/v1/loyalty/send-redeem-otp")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -787,7 +720,6 @@ class Phase2AndPhase3ComprehensiveTests {
         String otpCode = objectMapper.readTree(otpRes.getResponse().getContentAsString())
                 .get("data").get("devOtpCode").asText();
 
-        // Đặt đơn kèm Voucher (giảm 200k) + 60 điểm OTP (giảm 60k) + Yêu cầu Hóa đơn VAT
         MvcResult checkoutRes = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -818,7 +750,6 @@ class Phase2AndPhase3ComprehensiveTests {
         long orderId = objectMapper.readTree(checkoutRes.getResponse().getContentAsString())
                 .get("data").get("id").asLong();
 
-        // Thu tiền mặt tại quầy trước khi bàn giao máy hoàn tất cho đơn Nhận tại cửa hàng (Quyết định Phương thức 4)
         mockMvc.perform(post("/api/v1/orders/manage/" + orderId + "/confirm-cash-payment")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -827,7 +758,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(jsonPath("$.data.order.paymentStatus").value("PAID"))
                 .andExpect(jsonPath("$.data.order.actualPaymentMethod").value("CASH"));
 
-        // Chuyển đơn tới COMPLETED -> cộng điểm 1% và tự động phát hành Hóa đơn VAT (ISSUED)!
         mockMvc.perform(patch("/api/v1/orders/manage/" + orderId + "/status")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -859,10 +789,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(content().string(containsString("<HDon>")));
     }
 
-    // =========================================================================
-    // 8. CN 31..36, CN 39 & CN 41: VERIFIED REVIEWS, CUSTOMER 360, DASHBOARD KPI, 3PL & 30-DAY RMA
-    // =========================================================================
-
     @Test
     @DisplayName("CN 31, 32, 33, 34: Đánh giá xác thực đơn COMPLETED, sửa tối đa 1 lần / 7 ngày & Admin kiểm duyệt")
     void cn31_to_34_verifiedReviewEditLimitAndAdminModeration() throws Exception {
@@ -882,7 +808,6 @@ class Phase2AndPhase3ComprehensiveTests {
         storeInventoryRepository.save(StoreInventory.builder()
                 .store(store1).sku(sku).quantity(3).reservedQuantity(0).transferHoldQuantity(0).build());
 
-        // Tạo đơn tại quầy POS (tự động COMPLETED & PAID) cho customerUser
         MvcResult posRes = mockMvc.perform(post("/api/v1/pos/orders")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -900,7 +825,6 @@ class Phase2AndPhase3ComprehensiveTests {
         long orderItemId = objectMapper.readTree(posRes.getResponse().getContentAsString())
                 .get("data").get("items").get(0).get("id").asLong();
 
-        // Upload ảnh thực tế đính kèm đánh giá
         byte[] tinyPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
         MockMultipartFile mediaFile = new MockMultipartFile("file", "review-photo.png", "image/png", tinyPng);
         MvcResult uploadRes = mockMvc.perform(multipart("/api/v1/reviews/upload-media")
@@ -911,7 +835,6 @@ class Phase2AndPhase3ComprehensiveTests {
         String mediaUrl = objectMapper.readTree(uploadRes.getResponse().getContentAsString())
                 .get("data").get("mediaUrl").asText();
 
-        // Gửi đánh giá 5 sao
         MvcResult revRes = mockMvc.perform(post("/api/v1/reviews")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -928,7 +851,6 @@ class Phase2AndPhase3ComprehensiveTests {
         long reviewId = objectMapper.readTree(revRes.getResponse().getContentAsString())
                 .get("data").get("id").asLong();
 
-        // Sửa đánh giá lần 1 -> Thành công!
         mockMvc.perform(put("/api/v1/reviews/" + reviewId)
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -939,7 +861,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.editCount").value(1));
 
-        // Cố sửa đánh giá lần 2 -> Bị chặn 409 (giới hạn tối đa 1 lần)!
         mockMvc.perform(put("/api/v1/reviews/" + reviewId)
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -949,7 +870,6 @@ class Phase2AndPhase3ComprehensiveTests {
                         ))))
                 .andExpect(status().isConflict());
 
-        // Admin kiểm duyệt ẩn đánh giá -> thành công
         mockMvc.perform(patch("/api/v1/admin/reviews/" + reviewId + "/moderate")
                         .header("Authorization", adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -989,7 +909,6 @@ class Phase2AndPhase3ComprehensiveTests {
         productSerialRepository.save(ProductSerial.builder().sku(phoneSku).currentStoreId(1L).serialNumber(soldImei2).status("IN_STOCK").build());
         productSerialRepository.save(ProductSerial.builder().sku(phoneSku).currentStoreId(1L).serialNumber(spareImei3).status("IN_STOCK").build());
 
-        // 1. Đặt đơn DELIVERY gồm 2 chiếc điện thoại
         MvcResult ordRes = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1015,7 +934,6 @@ class Phase2AndPhase3ComprehensiveTests {
         long orderId = ordJson.get("id").asLong();
         long orderItemId = ordJson.get("items").get(0).get("id").asLong();
 
-        // 2. Nhân viên quét đủ 2 mã IMEI và đẩy vận đơn sang GHN (CN 41)
         mockMvc.perform(patch("/api/v1/orders/manage/" + orderId + "/status")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1044,13 +962,11 @@ class Phase2AndPhase3ComprehensiveTests {
         long shipmentId = shipmentJson.get("id").asLong();
         String trackingCode = shipmentJson.get("trackingCode").asText();
 
-        // Kiểm tra in tem vận đơn A6 có mã vạch
         mockMvc.perform(get("/api/v1/shipments/" + shipmentId + "/label")
                         .header("Authorization", staffStore1Bearer))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(trackingCode)));
 
-        // Webhook sai secret bị chặn 401
         mockMvc.perform(post("/api/v1/webhooks/3pl/GHN")
                         .header("X-Webhook-Secret", "wrong-secret")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1061,7 +977,6 @@ class Phase2AndPhase3ComprehensiveTests {
                         ))))
                 .andExpect(status().isUnauthorized());
 
-        // Webhook hợp lệ DELIVERED -> đơn tự chuyển COMPLETED & PAID, kích hoạt bảo hành cả 2 máy!
         String eventId = "EVT-GHN-DELIV-" + System.nanoTime();
         mockMvc.perform(post("/api/v1/webhooks/3pl/GHN")
                         .header("X-Webhook-Secret", "test-only-local-3pl-webhook-key-2026")
@@ -1076,7 +991,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(jsonPath("$.orderStatus").value("COMPLETED"))
                 .andExpect(jsonPath("$.idempotentDuplicate").value(false));
 
-        // Bắn lặp lại đúng eventId đó -> idempotentDuplicate = true!
         mockMvc.perform(post("/api/v1/webhooks/3pl/GHN")
                         .header("X-Webhook-Secret", "test-only-local-3pl-webhook-key-2026")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1088,7 +1002,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.idempotentDuplicate").value(true));
 
-        // 3. CN 39: Đổi 1-1 cho chiếc máy thứ 1 (soldImei1 -> spareImei3)
         mockMvc.perform(post("/api/v1/rma")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1106,7 +1019,6 @@ class Phase2AndPhase3ComprehensiveTests {
         assertThat(oldSerial.getStatus()).isEqualTo("RETURNED_DEFECTIVE");
         assertThat(oldSerial.getReplacedBySerialId()).isNotNull();
 
-        // Trả hàng hoàn tiền riêng chiếc thứ 2 (soldImei2) trong đơn 2 máy -> chuyển REFUND_PENDING, sau đó Kế toán Admin xác nhận PARTIALLY_REFUNDED!
         MvcResult rmaRefundRes = mockMvc.perform(post("/api/v1/rma")
                         .header("Authorization", staffStore1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1138,7 +1050,6 @@ class Phase2AndPhase3ComprehensiveTests {
                 .andExpect(jsonPath("$.data.paymentStatus").value("PARTIALLY_REFUNDED"))
                 .andExpect(jsonPath("$.data.orderStatus").value("COMPLETED"));
 
-        // 4. CN 35: Admin Customer 360 khóa bảo vệ định danh gốc (cố sửa SĐT bị chặn 400!)
         mockMvc.perform(get("/api/v1/admin/customers/" + customerUser.getId())
                         .header("Authorization", adminBearer))
                 .andExpect(status().isOk())
@@ -1153,7 +1064,6 @@ class Phase2AndPhase3ComprehensiveTests {
                         ))))
                 .andExpect(status().isBadRequest());
 
-        // 5. CN 36: Báo cáo Dashboard KPI & Xuất tệp Excel (.xlsx) hợp lệ
         mockMvc.perform(get("/api/v1/admin/dashboard/kpi").header("Authorization", adminBearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.realizedNetRevenue").exists());

@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 export default {
   content: [
     "./index.html",
@@ -36,7 +35,6 @@ export default {
         accent: {
           DEFAULT: 'var(--erp-accent)',
           tint: 'var(--erp-accent-tint)',
-          mid: 'var(--erp-accent-mid)',
           strong: 'var(--erp-accent-strong)',
         },
         'on-accent': 'var(--erp-on-accent)',

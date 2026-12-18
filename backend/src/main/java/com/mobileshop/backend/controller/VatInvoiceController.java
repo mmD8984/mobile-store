@@ -54,8 +54,6 @@ public class VatInvoiceController {
                 .body(xml.getBytes(StandardCharsets.UTF_8));
     }
 
-    // --- ADMIN VAT MANAGEMENT ---
-
     @GetMapping("/api/v1/admin/vat-invoices")
     public ResponseEntity<ApiResponse<List<VatInvoiceService.VatInvoiceDto>>> getAllInvoicesAdmin(
             @AuthenticationPrincipal User admin

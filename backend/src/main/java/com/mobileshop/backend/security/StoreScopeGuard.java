@@ -7,9 +7,6 @@ import com.mobileshop.backend.exception.AppException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/**
- * CN 03: Phân quyền RBAC cố định 3 Role (CUSTOMER, STAFF, ADMIN) & Khóa phạm vi cửa hàng (Store Scope).
- */
 @Component
 public class StoreScopeGuard {
 
@@ -47,11 +44,6 @@ public class StoreScopeGuard {
         return user;
     }
 
-    /**
-     * Trả về storeId hiệu lực cho truy vấn lọc danh sách:
-     * - Với STAFF: Bắt buộc khóa cứng vào user.storeId; nếu truyền requestedStoreId khác sẽ ném 403 Forbidden.
-     * - Với ADMIN: Cho phép xem toàn chuỗi (null) hoặc lọc theo requestedStoreId bất kỳ.
-     */
     public Long resolveEffectiveStoreId(User user, Long requestedStoreId) {
         requireStaffOrAdmin(user);
         if (user.getRole() == Role.STAFF) {
@@ -65,9 +57,6 @@ public class StoreScopeGuard {
         return requestedStoreId;
     }
 
-    /**
-     * Bắt buộc xác định đúng 1 storeId cụ thể khi tạo phiếu nhập kho, kiểm kê hoặc bán tại quầy POS.
-     */
     public Long requireTargetStoreId(User user, Long requestedStoreId) {
         Long effective = resolveEffectiveStoreId(user, requestedStoreId);
         if (effective == null) {
@@ -77,9 +66,6 @@ public class StoreScopeGuard {
         return effective;
     }
 
-    /**
-     * Kiểm tra quyền thao tác trên một bản ghi thuộc về targetStoreId (VD: Đơn hàng, Phiếu nhập kho).
-     */
     public void assertCanAccessStore(User user, Long targetStoreId) {
         requireStaffOrAdmin(user);
         if (user.getRole() == Role.STAFF && !user.getStoreId().equals(targetStoreId)) {

@@ -34,7 +34,6 @@ public class AdminCatalogController {
         private Boolean isActive;
     }
 
-    // --- CN 08: Categories ---
     @GetMapping("/categories")
     @Operation(summary = "1. Xem & tìm kiếm toàn bộ cây danh mục (bao gồm cả đang ẩn)")
     public ResponseEntity<ApiResponse<List<CategoryResponse>>> getCategories(
@@ -97,7 +96,6 @@ public class AdminCatalogController {
                 .build());
     }
 
-    // --- CN 08: Brands ---
     @GetMapping("/brands")
     @Operation(summary = "6. Xem & tìm kiếm danh sách thương hiệu")
     public ResponseEntity<ApiResponse<List<BrandResponse>>> getBrands(
@@ -145,7 +143,6 @@ public class AdminCatalogController {
                 .build());
     }
 
-    // --- CN 09: Products, SKUs & Image Upload ---
     @GetMapping("/products")
     @Operation(summary = "10. Xem danh sách toàn bộ sản phẩm & biến thể SKU (kèm sản phẩm đang ẩn)")
     public ResponseEntity<ApiResponse<List<ProductResponse>>> getProducts(
@@ -266,7 +263,6 @@ public class AdminCatalogController {
                 .build());
     }
 
-    // --- CN 22: Device Models & Accessory Compatibility ---
     @GetMapping("/device-models")
     @Operation(summary = "18. Xem danh sách toàn bộ dòng máy điện thoại (CN 22)")
     public ResponseEntity<ApiResponse<List<com.mobileshop.backend.service.CatalogService.DeviceModelDto>>> getDeviceModels() {
@@ -314,7 +310,6 @@ public class AdminCatalogController {
                 .build());
     }
 
-    // --- CN 23: Cross-selling Combos ---
     @GetMapping("/products/{productId}/cross-sell-combos")
     @Operation(summary = "22. Xem danh sách combo mua kèm trợ giá của sản phẩm (CN 23)")
     public ResponseEntity<ApiResponse<List<com.mobileshop.backend.service.CatalogService.CrossSellComboDto>>> getCrossSellCombos(

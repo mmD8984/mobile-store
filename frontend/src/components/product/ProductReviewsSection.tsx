@@ -50,7 +50,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  // Eligible items for writing verified review (CN 32)
   const [eligibleItems, setEligibleItems] = useState<EligibleOrderItemForReview[]>([]);
   const [selectedOrderItemId, setSelectedOrderItemId] = useState<number | null>(null);
   const [newRating, setNewRating] = useState<number>(5);
@@ -59,17 +58,14 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  // Inline edit own review (CN 33)
   const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
   const [editRating, setEditRating] = useState<number>(5);
   const [editContent, setEditContent] = useState<string>('');
   const [editMedia, setEditMedia] = useState<ReviewMediaItem[]>([]);
 
-  // Report modal (CN 31)
   const [reportingReview, setReportingReview] = useState<ReviewItem | null>(null);
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0]);
 
-  // Lightbox image
   const [previewMediaUrl, setPreviewMediaUrl] = useState<string | null>(null);
 
   const loadReviews = useCallback(async () => {
@@ -261,7 +257,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         </div>
       </div>
 
-      {/* Tổng quan điểm sao + Biểu đồ phân bổ 1-5 sao */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 p-4 sm:p-5 rounded-2xl bg-muted/35 border border-line">
         <div className="md:col-span-4 flex flex-col items-center justify-center text-center border-b md:border-b-0 md:border-r border-line pb-4 md:pb-0 md:pr-4">
           <div className="text-display font-extrabold mono text-fg">
@@ -314,7 +309,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         </div>
       </div>
 
-      {/* Form gửi đánh giá sản phẩm đã mua (chỉ hiển thị khi khách có đơn COMPLETED chưa đánh giá) */}
       {eligibleItems.length > 0 && (
         <form
           onSubmit={handleSubmitNewReview}
@@ -422,7 +416,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         </form>
       )}
 
-      {/* Bộ lọc sao, lọc ảnh/video và sắp xếp */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -491,7 +484,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         </select>
       </div>
 
-      {/* Danh sách đánh giá */}
       {loading ? (
         <div className="py-8 text-center text-caption text-fg-muted">
           Đang tải đánh giá từ khách hàng...
@@ -691,7 +683,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         </div>
       )}
 
-      {/* Modal báo cáo đánh giá vi phạm */}
       {reportingReview && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-line bg-container p-5 space-y-4 shadow-pop">
@@ -743,7 +734,6 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         </div>
       )}
 
-      {/* Lightbox xem ảnh phóng to */}
       {previewMediaUrl && (
         <div
           onClick={() => setPreviewMediaUrl(null)}

@@ -23,20 +23,13 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 31, CN 32, CN 33, CN 34:
- * - Xem điểm Rating, biểu đồ phân bổ 1-5 sao, lọc sao & ảnh/video, sắp xếp mới nhất / hữu ích nhất, báo cáo vi phạm.
- * - Đánh giá sản phẩm đã mua (kiểm tra cứng đơn hàng COMPLETED chống spam 100%) + tải ảnh/video thực tế.
- * - Khách hàng chỉnh sửa đánh giá tối đa 01 lần trong 07 ngày (cấu hình qua system_configs) & xóa đánh giá.
- * - Admin kiểm duyệt, ẩn/duyệt đánh giá vi phạm & đồng bộ điểm sao trung bình tự động qua Trigger PostgreSQL.
- */
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
 
     private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
     private static final Set<String> ALLOWED_VIDEO_TYPES = Set.of("video/mp4", "video/webm");
-    private static final long MAX_REVIEW_MEDIA_BYTES = 15L * 1024 * 1024; // 15 MB
+    private static final long MAX_REVIEW_MEDIA_BYTES = 15L * 1024 * 1024;
 
     private final ProductReviewRepository productReviewRepository;
     private final ProductReviewMediaRepository productReviewMediaRepository;
@@ -195,10 +188,6 @@ public class ReviewService {
         private int totalPages;
     }
 
-    // =========================================================================
-    // 1. PUBLIC PRODUCT REVIEWS & DISTRIBUTION CHART (CN 31)
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public ProductReviewsPageDto getPublicProductReviews(
             Long productId,
@@ -288,10 +277,6 @@ public class ReviewService {
                 .totalPages(totalPages)
                 .build();
     }
-
-    // =========================================================================
-    // 2. CUSTOMER VERIFIED PURCHASE REVIEW, EDIT (1x / 7 DAYS) & DELETE (CN 32, CN 33)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<EligibleOrderItemForReviewDto> getEligibleOrderItemsForReview(User customer, Long optionalProductId) {
@@ -385,7 +370,6 @@ public class ReviewService {
         Order order = orderRepository.findById(orderItem.getOrderId())
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
 
-        // CN 32 Bước 2: Ràng buộc cứng — Đơn phải thuộc tài khoản đang đăng nhập và đã đạt trạng thái COMPLETED!
         if (!customer.getId().equals(order.getUserId())) {
             throw new AppException(HttpStatus.FORBIDDEN, "REVIEW_ORDER_OWNERSHIP_VIOLATION",
                     "Bạn chỉ được phép gửi đánh giá cho đơn hàng do chính tài khoản của bạn đã mua.");
@@ -438,9 +422,6 @@ public class ReviewService {
                 .toList();
     }
 
-    /**
-     * CN 33 Bước 2-4: Khách hàng chỉnh sửa đánh giá tối đa 01 lần trong vòng 07 ngày kể từ lúc gửi.
-     */
     @Transactional
     public ReviewItemDto updateOwnReview(User customer, Long reviewId, UpdateReviewRequest req) {
         storeScopeGuard.requireAuthenticated(customer);
@@ -538,10 +519,6 @@ public class ReviewService {
         return Map.of("reviewId", review.getId(), "reportedCount", review.getReportedCount());
     }
 
-    // =========================================================================
-    // 3. ADMIN REVIEW MODERATION & VIOLATION HANDLING (CN 34)
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<ReviewItemDto> getAllReviewsForAdmin(
             User admin,
@@ -624,10 +601,6 @@ public class ReviewService {
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá #" + reviewId));
         productReviewRepository.delete(review);
     }
-
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
 
     private List<ProductReviewMedia> saveMediaList(Long reviewId, List<ReviewMediaInput> inputs) {
         if (inputs == null || inputs.isEmpty()) return List.of();

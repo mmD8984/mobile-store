@@ -97,7 +97,6 @@ public class SecurityConfig {
                     "/api/v1/webhooks/3pl/**",
                     "/api/v1/shipping/calculate-fee"
                 ).permitAll()
-                // Phân quyền chặt chẽ theo 3 vai trò cố định: CUSTOMER, STAFF, ADMIN
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/pos/**").hasRole("STAFF")
                 .requestMatchers(

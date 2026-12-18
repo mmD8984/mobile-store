@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -271,22 +271,23 @@ export const LoginPage: React.FC = () => {
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const settlePendingTurnstile = (
-    outcome: { token: string } | { error: Error }
-  ) => {
-    const pending = turnstilePendingRef.current;
-    if (!pending) return false;
-    turnstilePendingRef.current = null;
-    window.clearTimeout(pending.timerId);
-    if ('token' in outcome) {
-      pending.resolve(outcome.token);
-    } else {
-      pending.reject(outcome.error);
-    }
-    return true;
-  };
+  const settlePendingTurnstile = useCallback(
+    (outcome: { token: string } | { error: Error }) => {
+      const pending = turnstilePendingRef.current;
+      if (!pending) return false;
+      turnstilePendingRef.current = null;
+      window.clearTimeout(pending.timerId);
+      if ('token' in outcome) {
+        pending.resolve(outcome.token);
+      } else {
+        pending.reject(outcome.error);
+      }
+      return true;
+    },
+    []
+  );
 
-  const mountInvisibleTurnstileWidget = (): boolean => {
+  const mountInvisibleTurnstileWidget = useCallback((): boolean => {
     const container = turnstileContainerRef.current;
     if (!window.turnstile || !container || !turnstileConfig.siteKey) {
       return false;
@@ -296,7 +297,7 @@ export const LoginPage: React.FC = () => {
       try {
         window.turnstile.remove(turnstileWidgetIdRef.current);
       } catch {
-        // ignore cleanup error
+        turnstileWidgetIdRef.current = null;
       }
       turnstileWidgetIdRef.current = null;
     }
@@ -316,7 +317,6 @@ export const LoginPage: React.FC = () => {
       'refresh-timeout': 'auto',
       callback: (token: string) => {
         turnstileInFlightRef.current = false;
-        // Nếu người dùng đang chờ gửi OTP, tiêu thụ ngay token vừa cấp; ngược lại lưu sẵn cho lần bấm tới
         const consumedImmediately = settlePendingTurnstile({ token });
         if (!consumedImmediately) {
           turnstileTokenRef.current = { token, issuedAt: Date.now() };
@@ -356,7 +356,7 @@ export const LoginPage: React.FC = () => {
 
     turnstileWidgetIdRef.current = widgetId;
     return true;
-  };
+  }, [settlePendingTurnstile, turnstileConfig.siteKey]);
 
   const refreshTurnstileInBackground = () => {
     turnstileTokenRef.current = null;
@@ -408,7 +408,6 @@ export const LoginPage: React.FC = () => {
     try {
       await loadTurnstileScriptOnce();
     } catch {
-      // Chỉ cho phép fallback offline ở môi trường phát triển với khóa thử nghiệm Invisible mặc định
       if (
         !import.meta.env.PROD &&
         turnstileConfig.usingTestKey &&
@@ -435,7 +434,7 @@ export const LoginPage: React.FC = () => {
           try {
             window.turnstile.reset(turnstileWidgetIdRef.current);
           } catch {
-            // ignore
+            turnstileInFlightRef.current = false;
           }
         }
         reject(
@@ -493,9 +492,7 @@ export const LoginPage: React.FC = () => {
         if (cancelled) return;
         mountInvisibleTurnstileWidget();
       })
-      .catch(() => {
-        // Sẽ thử tải lại khi người dùng bấm Nhận mã OTP
-      });
+      .catch(() => undefined);
 
     return () => {
       cancelled = true;
@@ -509,13 +506,17 @@ export const LoginPage: React.FC = () => {
         try {
           window.turnstile.remove(turnstileWidgetIdRef.current);
         } catch {
-          // ignore
+          turnstileWidgetIdRef.current = null;
         }
         turnstileWidgetIdRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, turnstileConfig.enabled, turnstileConfig.siteKey]);
+  }, [
+    activeTab,
+    turnstileConfig.enabled,
+    turnstileConfig.siteKey,
+    mountInvisibleTurnstileWidget,
+  ]);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -602,7 +603,6 @@ export const LoginPage: React.FC = () => {
       setErrorMessage(msg);
     } finally {
       setIsSendingOtp(false);
-      // Mỗi token Turnstile chỉ xác minh 1 lần tại Backend -> làm mới ngầm cho lần gửi tiếp theo / gửi lại OTP
       refreshTurnstileInBackground();
     }
   };
@@ -768,9 +768,7 @@ export const LoginPage: React.FC = () => {
     <div className="auth-viewport-shell w-full bg-layout text-fg flex items-stretch p-2 sm:p-3 lg:p-3.5 compact-h:p-2.5 tall:p-5 gap-3.5 compact-h:gap-3 tall:gap-5">
       <ToastViewport />
 
-      {/* Left Column: Clean Login Card */}
       <div className="w-full lg:w-[428px] xl:w-[468px] shrink-0 min-h-0 flex flex-col justify-between rounded-3xl border border-line bg-container px-4 py-4 sm:px-7 sm:py-5 xl:px-8 xl:py-6 compact-h:px-6 compact-h:py-3.5 tall:p-9 shadow-sm">
-        {/* Top bar */}
         <div className="shrink-0 flex items-center justify-between gap-2">
           <Link
             to="/"
@@ -803,7 +801,6 @@ export const LoginPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Form Body */}
         <div className="my-auto py-3 compact-h:py-1.5 tall:py-5 max-w-md w-full mx-auto space-y-3.5 compact-h:space-y-2.5 tall:space-y-4">
           <div>
             <h1 className="m-0 text-[22px] sm:text-title compact-h:text-[22px] font-bold text-fg leading-tight">
@@ -814,7 +811,6 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Channel Switcher */}
           <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted/70 border border-line gap-1">
             <button
               type="button"
@@ -851,7 +847,6 @@ export const LoginPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Alerts */}
           <AnimatePresence>
             {errorMessage && (
               <motion.div
@@ -878,7 +873,6 @@ export const LoginPage: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Tab 1: Phone OTP */}
           {activeTab === 'phone' ? (
             <div>
               {phoneStep === 'enter-phone' ? (
@@ -1028,11 +1022,9 @@ export const LoginPage: React.FC = () => {
                 </form>
               )}
 
-              {/* Điểm gắn widget bảo mật ẩn (Cloudflare Turnstile Invisible) */}
               {turnstileConfig.enabled && <div ref={turnstileContainerRef} />}
             </div>
           ) : (
-            /* Tab 2: Google Login */
             <div className="space-y-3 py-1">
               {isGoogleConfigured ? (
                 <div className="rounded-2xl border border-line bg-muted/30 p-4 flex flex-col items-center justify-center gap-2.5 min-h-[104px]">
@@ -1056,7 +1048,6 @@ export const LoginPage: React.FC = () => {
           )}
         </div>
 
-        {/* Bottom link back to store */}
         <div className="shrink-0 pt-3 compact-h:pt-2.5 border-t border-line flex items-center justify-between text-caption text-fg-muted">
           <Link
             to="/"
@@ -1069,7 +1060,6 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Column: Animated Brand Showcase Panel */}
       <LoginShowcasePanel />
     </div>
   );

@@ -21,13 +21,6 @@ import java.sql.Timestamp;
 import java.time.*;
 import java.util.*;
 
-/**
- * CN 35 & CN 36:
- * - Hồ sơ Khách hàng 360 Độ (Customer 360): Tổng chi tiêu, hạng thẻ Loyalty, lịch sử đơn Online/Click&Collect/POS,
- *   toàn bộ thiết bị IMEI đã mua & bảo hành, ghi chú CSKH nội bộ, khóa/mở tài khoản (chặn tuyệt đối sửa SĐT/Email định danh).
- * - Dashboard KPI & Báo cáo Phân bổ Doanh thu Thuần Chuỗi O2O (loại trừ is_split_parent=true chống nhân đôi doanh thu,
- *   trừ refunded_amount) + Xuất báo cáo Excel (.xlsx).
- */
 @Service
 @RequiredArgsConstructor
 public class AdminAnalyticsAndCustomer360Service {
@@ -41,10 +34,6 @@ public class AdminAnalyticsAndCustomer360Service {
     private final StoreInventoryRepository storeInventoryRepository;
     private final OrderService orderService;
     private final StoreScopeGuard storeScopeGuard;
-
-    // =========================================================================
-    // DTOs - CUSTOMER 360 (CN 35)
-    // =========================================================================
 
     @Data
     @Builder
@@ -105,7 +94,6 @@ public class AdminAnalyticsAndCustomer360Service {
     public static class UpdateCustomerCareNoteRequest {
         private String customerTags;
         private String internalCareNotes;
-        // Bẫy kiểm tra an toàn: Nếu request cố tình truyền phoneNumber hoặc email khác giá trị gốc -> chặn ngay 400!
         private String phoneNumber;
         private String email;
     }
@@ -115,10 +103,6 @@ public class AdminAnalyticsAndCustomer360Service {
         private String status;
         private String reason;
     }
-
-    // =========================================================================
-    // DTOs - DASHBOARD KPI & O2O REVENUE ATTRIBUTION (CN 36)
-    // =========================================================================
 
     @Data
     @Builder
@@ -212,10 +196,6 @@ public class AdminAnalyticsAndCustomer360Service {
         private List<TopSellingSkuDto> topSellingSkus;
         private List<LowStockAlertItemDto> lowStockAlerts;
     }
-
-    // =========================================================================
-    // 1. CUSTOMER 360 IMPLEMENTATION (CN 35)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
@@ -348,10 +328,6 @@ public class AdminAnalyticsAndCustomer360Service {
                 .build();
     }
 
-    /**
-     * CN 35 Bước 5-6: Cập nhật nhãn phân loại & ghi chú CSKH nội bộ.
-     * Chặn tuyệt đối Admin tự ý chỉnh sửa Số điện thoại hoặc Email định danh của khách hàng!
-     */
     @Transactional
     public Customer360DetailDto updateCustomerCareNotes(User admin, Long customerId, UpdateCustomerCareNoteRequest req) {
         storeScopeGuard.requireAdmin(admin);
@@ -401,10 +377,6 @@ public class AdminAnalyticsAndCustomer360Service {
 
         return getCustomer360Detail(admin, customerId);
     }
-
-    // =========================================================================
-    // 2. DASHBOARD KPI & O2O REVENUE ATTRIBUTION + EXCEL EXPORT (CN 36)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
@@ -456,7 +428,6 @@ public class AdminAnalyticsAndCustomer360Service {
             baseParams.put("catId", categoryId);
         }
 
-        // 1. Thống kê số lượng đơn theo trạng thái
         String countsSql = """
                 SELECT
                     COUNT(*) AS total_cnt,
@@ -476,7 +447,6 @@ public class AdminAnalyticsAndCustomer360Service {
         long cancelledOrders = toLong(cRow[2]);
         long processingOrders = toLong(cRow[3]);
 
-        // 2. Tổng doanh thu thuần thực thu (COMPLETED / RETURNED_RMA & PAID / PARTIALLY_REFUNDED & is_split_parent = FALSE)
         String revSql = """
                 SELECT
                     COALESCE(SUM(o.total_amount), 0) AS gross_rev,
@@ -501,7 +471,6 @@ public class AdminAnalyticsAndCustomer360Service {
                 ? netRev.divide(BigDecimal.valueOf(validRevOrders), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        // 3. Cơ cấu doanh thu 3 kênh O2O
         String channelSql = """
                 SELECT
                     o.order_channel,
@@ -527,7 +496,6 @@ public class AdminAnalyticsAndCustomer360Service {
                 buildChannelDto("IN_STORE_POS", "Bán trực tiếp tại quầy", chMap.get("IN_STORE_POS"), netRev)
         );
 
-        // 4. Chuỗi thời gian theo ngày
         String dailySql = """
                 SELECT
                     TO_CHAR(DATE_TRUNC('day', COALESCE(o.completed_at, o.created_at) AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS r_day,
@@ -550,7 +518,6 @@ public class AdminAnalyticsAndCustomer360Service {
                         .build())
                 .toList();
 
-        // 5. Phân bổ doanh thu chuẩn O2O theo từng Showroom (Delivery -> Fulfillment Store; C&C -> Pickup Store; POS -> Counter Store)
         String branchSql = """
                 SELECT
                     s.id,
@@ -591,7 +558,6 @@ public class AdminAnalyticsAndCustomer360Service {
                         .build())
                 .toList();
 
-        // 6. Top 10 SKU bán chạy nhất
         String topSkuSql = """
                 SELECT
                     oi.sku_id,
@@ -626,7 +592,6 @@ public class AdminAnalyticsAndCustomer360Service {
                         .build())
                 .toList();
 
-        // 7. Danh sách các SKU chạm ngưỡng cảnh báo tồn thấp / hết hàng
         List<LowStockAlertItemDto> lowStockAlerts = storeInventoryRepository.findDetailedByOptionalStoreId(storeId).stream()
                 .filter(si -> Boolean.TRUE.equals(si.getStore().getIsActive())
                         && Boolean.TRUE.equals(si.getSku().getIsActive())
@@ -688,7 +653,6 @@ public class AdminAnalyticsAndCustomer360Service {
             boldFont.setBold(true);
             headerStyle.setFont(boldFont);
 
-            // Sheet 1: Tổng quan KPI & Kênh O2O
             Sheet s1 = wb.createSheet("TongQuan_KPI_O2O");
             int r = 0;
             Row titleRow = s1.createRow(r++);
@@ -729,7 +693,6 @@ public class AdminAnalyticsAndCustomer360Service {
                 row.createCell(3).setCellValue(ch.getRevenueSharePercent());
             }
 
-            // Sheet 2: Phân bổ Doanh thu theo Chi nhánh Showroom
             Sheet s2 = wb.createSheet("PhanBo_ChiNhanh");
             Row bHdr = s2.createRow(0);
             String[] bCols = {"Mã Shop", "Tên Showroom", "Số đơn hoàn tất", "Giao tận nơi (VNĐ)", "Click & Collect (VNĐ)", "Bán tại quầy POS (VNĐ)", "Hoàn trả (VNĐ)", "Doanh thu thuần O2O (VNĐ)"};
@@ -751,7 +714,6 @@ public class AdminAnalyticsAndCustomer360Service {
                 row.createCell(7).setCellValue(b.getRealizedRevenue().doubleValue());
             }
 
-            // Sheet 3: Top SKU bán chạy & Cảnh báo tồn kho thấp
             Sheet s3 = wb.createSheet("TopSKU_CanhBaoTon");
             Row tHdr = s3.createRow(0);
             String[] tCols = {"Mã SKU", "Sản phẩm", "Phiên bản", "Số lượng bán", "Doanh thu dòng hàng (VNĐ)"};

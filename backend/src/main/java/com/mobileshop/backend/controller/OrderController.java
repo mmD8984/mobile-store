@@ -28,7 +28,6 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    // --- CN 11 & CN 13: Customer Checkout ---
     @PostMapping("/orders/evaluate-fulfillment")
     @Operation(summary = "1. Kiểm tra chi nhánh gần nhất đủ 100% giỏ hàng hoặc gợi ý Tách giỏ theo chi nhánh (CN 11)")
     public ResponseEntity<ApiResponse<OrderService.FulfillmentEvaluationDto>> evaluateFulfillment(
@@ -56,7 +55,6 @@ public class OrderController {
                 .build());
     }
 
-    // --- CN 14 & CN 15: Customer Order History, Detail & Cancel ---
     @GetMapping("/orders/my-orders")
     @Operation(summary = "3. Xem lịch sử đơn hàng của tài khoản đang đăng nhập (CN 14)")
     public ResponseEntity<ApiResponse<List<OrderService.OrderDetailDto>>> getMyOrders(
@@ -99,7 +97,6 @@ public class OrderController {
                 .build());
     }
 
-    // --- CN 16 & CN 03: Admin (Toàn chuỗi) & Staff (Khóa theo store_id) Order Fulfillment ---
     @GetMapping("/orders/manage")
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @Operation(summary = "6. Xem & lọc danh sách đơn hàng quản trị (ADMIN toàn chuỗi / STAFF khóa cứng theo store_id)")
@@ -210,7 +207,6 @@ public class OrderController {
                 .build());
     }
 
-    // --- CN 13, CN 15, CN 16: Admin Accounting (Kế toán) ---
     @PatchMapping("/admin/orders/{orderId}/confirm-payment")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "12. Admin (Kế toán) đối soát biến động số dư VietQR & xác nhận thanh toán PAID (CN 13 Bước 5)")

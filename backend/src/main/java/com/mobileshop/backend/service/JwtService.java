@@ -28,9 +28,6 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    /**
-     * Sinh JWT Token chứa userId, role, storeId và tokenVersion (CN 01, CN 03).
-     */
     public String generateToken(User user) {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(expirationMs);
@@ -66,9 +63,6 @@ public class JwtService {
         return extractAllClaims(token).getExpiration().before(new Date());
     }
 
-    /**
-     * Kiểm tra Token hợp lệ: Đúng userId, chưa hết hạn và khớp tokenVersion hiện tại trong DB.
-     */
     public boolean isTokenValid(String token, User user) {
         try {
             Long userId = extractUserId(token);

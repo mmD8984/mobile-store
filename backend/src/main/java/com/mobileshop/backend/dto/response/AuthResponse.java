@@ -29,10 +29,6 @@ public class AuthResponse {
     public static class UserInfo {
         private Long id;
         private String fullName;
-        /**
-         * Loại tài khoản độc lập: "PHONE" (chỉ có SĐT, không có Email) hoặc "GOOGLE" (chỉ có Email Google, không có SĐT).
-         * Giúp Frontend ẩn trường Email đối với tài khoản SĐT và ẩn trường SĐT đối với tài khoản Google (CN 01, CN 02).
-         */
         private String accountType;
         private String phoneNumber;
         private Boolean isPhoneVerified;

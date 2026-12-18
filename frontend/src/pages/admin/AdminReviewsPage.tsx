@@ -95,7 +95,6 @@ export const AdminReviewsPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Filters */}
       <div className="rounded-3xl border border-line bg-container p-4 flex flex-wrap items-center justify-between gap-3 text-caption shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           {[

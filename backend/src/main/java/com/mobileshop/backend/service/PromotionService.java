@@ -17,11 +17,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 40: Hệ sinh thái Voucher & Chiến dịch Giờ vàng Flash Sale Đếm ngược Thời gian thực.
- * Bảo vệ tuyệt đối số lượng suất bán bằng Pessimistic Lock (SELECT ... FOR UPDATE)
- * và tự động hoàn lượt khi hủy đơn hàng.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -34,10 +29,6 @@ public class PromotionService {
     private final ProductSkuRepository productSkuRepository;
     private final OrderItemRepository orderItemRepository;
     private final StoreScopeGuard storeScopeGuard;
-
-    // =========================================================================
-    // DTOs
-    // =========================================================================
 
     @Data
     @Builder
@@ -206,10 +197,6 @@ public class PromotionService {
 
     public record AppliedVoucherResult(Long voucherId, String voucherCode, BigDecimal discountAmount) {}
 
-    // =========================================================================
-    // PUBLIC & CUSTOMER ENDPOINTS
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<FlashSaleCampaignDto> getLiveFlashSales() {
         Instant now = Instant.now();
@@ -250,16 +237,6 @@ public class PromotionService {
                 .build();
     }
 
-    // =========================================================================
-    // TRANSACTIONAL CONCURRENCY-SAFE ORDER HOOKS (PESSIMISTIC LOCK)
-    // =========================================================================
-
-    /**
-     * CN 40 Bước 5: Kiểm tra & trừ suất bán Flash Sale dưới khóa dòng Pessimistic Lock.
-     * - Nếu SKU đang nằm trong Flash Sale còn suất và khách chưa vượt max_per_customer -> áp giá Flash Sale & tăng sold_quantity.
-     * - Nếu khách đặt số lượng lớn hơn max_per_customer của SKU Flash Sale -> chặn báo lỗi rõ ràng để khách điều chỉnh số lượng.
-     * - Nếu Flash Sale vừa hết suất -> trả về giá bán thường (hoặc chặn nếu enforceFlashPrice = true).
-     */
     @Transactional
     public AllocatedFlashPrice tryConsumeFlashSaleForSku(
             Long userId,
@@ -310,9 +287,6 @@ public class PromotionService {
         return new AllocatedFlashPrice(flashItem.getId(), flashItem.getFlashSalePrice());
     }
 
-    /**
-     * CN 40 Bước 4-5: Khóa dòng Pessimistic Lock trên Voucher, kiểm tra điều kiện & hạn mức rồi trừ used_count (+1).
-     */
     @Transactional
     public AppliedVoucherResult consumeVoucherForOrder(
             Long userId,
@@ -353,12 +327,8 @@ public class PromotionService {
                 .build());
     }
 
-    /**
-     * CN 40 Bước 6: Phục hồi lượt sử dụng Voucher và suất bán Flash Sale khi đơn hàng bị hủy (Idempotent).
-     */
     @Transactional
     public void restorePromotionsOnOrderCancel(Order cancelledOrder, List<OrderItem> orderItems) {
-        // 1. Hoàn suất bán Flash Sale trên các dòng sản phẩm thực tế (không hoàn trùng trên đơn cha Split Parent)
         if (!Boolean.TRUE.equals(cancelledOrder.getIsSplitParent()) && orderItems != null) {
             for (OrderItem oi : orderItems) {
                 if (oi.getFlashSaleItemId() != null) {
@@ -371,7 +341,6 @@ public class PromotionService {
             }
         }
 
-        // 2. Hoàn lượt sử dụng Voucher (chỉ hoàn khi bản ghi voucher_usages của đơn đó đang ở trạng thái APPLIED)
         voucherUsageRepository.findByOrderIdAndStatus(cancelledOrder.getId(), "APPLIED").ifPresent(usage -> {
             usage.setStatus("RESTORED");
             usage.setRestoredAt(Instant.now());
@@ -383,10 +352,6 @@ public class PromotionService {
             });
         });
     }
-
-    // =========================================================================
-    // ADMIN MANAGEMENT ENDPOINTS (CN 40)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<VoucherPublicDto> getAllVouchersAdmin(User admin) {
@@ -501,10 +466,6 @@ public class PromotionService {
         syncFlashCampaignItems(campaign, req.getItems());
         return mapCampaignToDto(campaign, Instant.now());
     }
-
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
 
     private void syncFlashCampaignItems(FlashSaleCampaign campaign, List<UpsertFlashSaleItemInput> inputs) {
         List<FlashSaleItem> existingItems = flashSaleItemRepository.findByCampaignIdWithSku(campaign.getId());

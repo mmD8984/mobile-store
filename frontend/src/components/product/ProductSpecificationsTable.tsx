@@ -123,7 +123,6 @@ export const ProductSpecificationsTable: React.FC<
   const { flatRows, groups } = useMemo(() => {
     const rawMap = new Map<string, { value: string; isSkuDynamic?: boolean }>();
 
-    // 1. Parent product specifications
     for (const [k, v] of Object.entries(product.specifications || {})) {
       if (v === null || v === undefined || String(v).trim() === '') continue;
       const valStr =
@@ -131,7 +130,6 @@ export const ProductSpecificationsTable: React.FC<
       rawMap.set(k.trim(), { value: valStr, isSkuDynamic: false });
     }
 
-    // 2. Selected SKU techSpecs overrides (skip internal ASCII filter keys like 5g/ram/rom/refresh_rate)
     const INTERNAL_FILTER_KEYS = new Set([
       '5g',
       'ram',
@@ -175,11 +173,9 @@ export const ProductSpecificationsTable: React.FC<
       }
     }
 
-    // 3. Synchronize SKU-varying attributes (Color, Storage, Length, Wattage, Pack, Edition)
     const variantBadges = formatVariantBadges(selectedSku?.variantAttributes);
     for (const badge of variantBadges) {
       if (badge.canonicalKey === 'rom') {
-        // Override any existing storage key or insert "Bộ nhớ trong"
         let matchedKey = 'Bộ nhớ trong';
         for (const existingKey of rawMap.keys()) {
           if (
@@ -302,7 +298,6 @@ export const ProductSpecificationsTable: React.FC<
         </div>
       </section>
 
-      {/* Detailed Grouped Specifications Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}

@@ -41,7 +41,6 @@ export interface StaffAssignmentHistory {
 }
 
 export const adminService = {
-  // --- CN 08: Categories & Brands ---
   async getCategories(keyword?: string): Promise<Category[]> {
     const res = await apiClient.get<ApiResponse<Category[]>>('/admin/categories', {
       params: keyword?.trim() ? { keyword: keyword.trim() } : {},
@@ -138,7 +137,6 @@ export const adminService = {
     await apiClient.delete(`/admin/brands/${id}`);
   },
 
-  // --- CN 09: Products, SKUs & Image Upload ---
   async getProducts(params?: {
     keyword?: string;
     categoryId?: number;
@@ -224,7 +222,6 @@ export const adminService = {
     return resolveUploadUrl(res.data.data.imageUrl);
   },
 
-  // --- CN 17: Stores ---
   async getStores(keyword?: string): Promise<Store[]> {
     const res = await apiClient.get<ApiResponse<Store[]>>('/admin/stores', {
       params: keyword?.trim() ? { keyword: keyword.trim() } : {},
@@ -250,7 +247,6 @@ export const adminService = {
     return res.data.data;
   },
 
-  // --- CN 18: Staff & Assignments ---
   async getStaffList(params?: {
     storeId?: number;
     role?: string;
@@ -315,7 +311,6 @@ export const adminService = {
     return res.data.data ?? [];
   },
 
-  // --- CN 22: Device Models & Accessory Compatibility ---
   async getDeviceModels(): Promise<
     Array<{
       id: number;
@@ -351,7 +346,6 @@ export const adminService = {
     return res.data.data ?? [];
   },
 
-  // --- CN 23: Cross-selling Combos ---
   async getCrossSellCombos(productId: number): Promise<any[]> {
     const res = await apiClient.get<ApiResponse<any[]>>(
       `/admin/products/${productId}/cross-sell-combos`

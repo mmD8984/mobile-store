@@ -114,8 +114,6 @@ public class ReviewController {
         ));
     }
 
-    // --- ADMIN MODERATION (CN 34) ---
-
     @GetMapping("/api/v1/admin/reviews")
     public ResponseEntity<ApiResponse<List<ReviewService.ReviewItemDto>>> getAllReviewsAdmin(
             @AuthenticationPrincipal User admin,

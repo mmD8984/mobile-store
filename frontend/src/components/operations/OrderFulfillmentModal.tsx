@@ -93,24 +93,29 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
     }
   }, [order]);
 
-  // Tự động đồng bộ trạng thái thanh toán mỗi 2.5 giây khi đang mở xử lý đơn chờ QR
+  const pollOrderId = order?.id;
+  const pollPaymentStatus = order?.paymentStatus;
+  const pollOrderStatus = order?.orderStatus;
+  const pollActualPaymentMethod = order?.actualPaymentMethod;
+  const isPollableQrOrder = Boolean(order && canOpenVietQrForOrder(order));
+
   useEffect(() => {
-    if (!order || !canOpenVietQrForOrder(order)) return;
+    if (!pollOrderId || !isPollableQrOrder) return;
 
     let cancelled = false;
     const poll = async () => {
       try {
-        const latest = await orderService.getManagedOrderDetail(order.id);
+        const latest = await orderService.getManagedOrderDetail(pollOrderId);
         if (cancelled) return;
         if (
-          latest.paymentStatus !== order.paymentStatus ||
-          latest.orderStatus !== order.orderStatus ||
-          latest.actualPaymentMethod !== order.actualPaymentMethod
+          latest.paymentStatus !== pollPaymentStatus ||
+          latest.orderStatus !== pollOrderStatus ||
+          latest.actualPaymentMethod !== pollActualPaymentMethod
         ) {
           onOrderUpdated?.(latest);
         }
       } catch {
-        // Bỏ qua lỗi mạng tạm thời trong lúc polling
+        return;
       }
     };
 
@@ -119,12 +124,12 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
       cancelled = true;
       window.clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    order?.id,
-    order?.paymentStatus,
-    order?.orderStatus,
-    order?.actualPaymentMethod,
+    pollOrderId,
+    isPollableQrOrder,
+    pollPaymentStatus,
+    pollOrderStatus,
+    pollActualPaymentMethod,
     onOrderUpdated,
   ]);
 
@@ -189,7 +194,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
           </div>
         )}
 
-        {/* Status & Customer Info */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="p-3.5 rounded-2xl border border-line bg-muted/30 space-y-1">
             <div className="text-[11px] font-bold uppercase text-fg-subtle">
@@ -251,7 +255,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
           </div>
         </div>
 
-        {/* Method 4: Thu tiền tại quầy (Tiền mặt hoặc Quét QR tự động SePay) */}
         {isMethod4 && isQrEligible && (
           <div className="p-4 rounded-2xl border border-accent-strong/30 bg-accent-tint/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
@@ -304,7 +307,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
           </div>
         )}
 
-        {/* Admin Financial Actions */}
         {(canConfirmBankTransfer || canProcessRefund) && (
           <div className="p-4 rounded-2xl border border-accent-strong/30 bg-accent-tint/40 space-y-3">
             <div className="font-bold text-fg flex items-center gap-1.5">
@@ -349,7 +351,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
           </div>
         )}
 
-        {/* Order Items & IMEI Scanning */}
         <div className="rounded-2xl border border-line overflow-hidden">
           <div className="px-4 py-3 bg-muted/60 border-b border-line font-bold text-fg flex items-center justify-between">
             <span>Sản phẩm & gán mã IMEI xuất kho</span>
@@ -525,7 +526,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
           </div>
         </div>
 
-        {/* Click & Collect Pickup Info & 3PL Shipment Label (CN 25, CN 41) */}
         {order.orderChannel === 'CLICK_AND_COLLECT' && order.pickupCode && (
           <div className="p-3.5 rounded-2xl bg-accent-tint/60 border border-accent-strong/30 flex flex-wrap items-center justify-between gap-2 text-caption">
             <span className="inline-flex items-center gap-1.5 font-bold text-fg">
@@ -571,7 +571,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
           </div>
         )}
 
-        {/* Status Transition Buttons */}
         {!order.isSplitParent &&
           order.orderStatus !== 'COMPLETED' &&
           order.orderStatus !== 'CANCELLED' && (
@@ -780,7 +779,6 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
             </div>
           )}
 
-        {/* Order History */}
         {order.histories && order.histories.length > 0 && (
           <div className="space-y-2">
             <div className="font-bold text-fg flex items-center gap-1.5">

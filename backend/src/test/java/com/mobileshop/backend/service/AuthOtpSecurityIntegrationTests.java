@@ -149,7 +149,6 @@ class AuthOtpSecurityIntegrationTests {
         secondOtp.setOtpHash(passwordEncoder.encode("333444"));
         otpRequestRepository.saveAndFlush(secondOtp);
 
-        // Mã OTP cũ (111222) không còn hợp lệ
         mockMvc.perform(post("/api/v1/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -159,7 +158,6 @@ class AuthOtpSecurityIntegrationTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OTP_INVALID"));
 
-        // Mã OTP mới (333444) xác thực thành công 1 lần
         mockMvc.perform(post("/api/v1/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -169,7 +167,6 @@ class AuthOtpSecurityIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
 
-        // Dùng lại mã vừa xác thực phải bị từ chối
         mockMvc.perform(post("/api/v1/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -206,7 +203,6 @@ class AuthOtpSecurityIntegrationTests {
                     .andExpect(jsonPath("$.code").value("OTP_INVALID"));
         }
 
-        // Lần sai thứ 5 khóa OTP
         mockMvc.perform(post("/api/v1/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -216,7 +212,6 @@ class AuthOtpSecurityIntegrationTests {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("OTP_LOCKED"));
 
-        // Sau khi khóa, nhập đúng mã vẫn bị từ chối
         mockMvc.perform(post("/api/v1/auth/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -226,7 +221,6 @@ class AuthOtpSecurityIntegrationTests {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("OTP_LOCKED"));
 
-        // Kiểm tra OTP hết hạn quá 5 phút
         String phoneExp = "0939222000";
         otpRequestRepository.saveAndFlush(OtpRequest.builder()
                 .phoneNumber(phoneExp)

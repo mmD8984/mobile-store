@@ -24,12 +24,6 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * Mục 2.4 & CN 05, 06, 07, 21, 22, 23:
- * Dịch vụ Danh mục Sản phẩm thực thi Lọc đa tiêu chí, Lọc động JSONB GIN (@>),
- * Lọc tương thích dòng máy, Sắp xếp và Phân trang trực tiếp dưới CSDL PostgreSQL.
- * Nạp dữ liệu liên quan theo lô (batch hydration) để triệt tiêu hoàn toàn N+1 query.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -112,7 +106,6 @@ public class CatalogService {
         Map<Long, String> nameById = list.stream()
                 .collect(Collectors.toMap(Category::getId, Category::getName));
 
-        // Đếm số lượng sản phẩm active theo category_id trong 1 câu SQL duy nhất
         @SuppressWarnings("unchecked")
         List<Object[]> countRows = entityManager.createNativeQuery("""
                 SELECT p.category_id, COUNT(p.id)
@@ -261,10 +254,6 @@ public class CatalogService {
         return result.max(BigDecimal.ZERO).min(baseSalePrice).setScale(2, RoundingMode.HALF_UP);
     }
 
-    // =========================================================================
-    // CÁC PHƯƠNG THỨC TRA CỨU & PHÂN TRANG DƯỚI POSTGRESQL
-    // =========================================================================
-
     public List<ProductResponse> getProducts(
             String keyword,
             String productType,
@@ -376,7 +365,6 @@ public class CatalogService {
             }
         }
 
-        // CN 22: Lọc phụ kiện / linh kiện theo dòng máy tương thích trực tiếp bằng SQL
         if (deviceModelSlug != null && !deviceModelSlug.isBlank() && !"ALL".equalsIgnoreCase(deviceModelSlug.trim())) {
             String cleanDm = deviceModelSlug.trim();
             if (cleanDm.chars().allMatch(Character::isDigit)) {
@@ -405,7 +393,6 @@ public class CatalogService {
             }
         }
 
-        // CN 21: Lọc thông số kỹ thuật động bằng toán tử containment JSONB @> (tận dụng GIN jsonb_path_ops)
         if (specFilters != null && !specFilters.isEmpty()) {
             int keyIdx = 0;
             for (Map.Entry<String, List<String>> entry : specFilters.entrySet()) {
@@ -446,7 +433,6 @@ public class CatalogService {
             }
         }
 
-        // CN 06: Tìm kiếm từ khóa tiếng Việt có/không dấu với unaccent() trên PostgreSQL
         if (keyword != null && !keyword.isBlank()) {
             String kwLike = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
             fromWhere.append("""
@@ -470,7 +456,6 @@ public class CatalogService {
             params.put("kwLike", kwLike);
         }
 
-        // 1. Đếm tổng số kết quả chính xác dưới PostgreSQL
         String countSql = cteSql + " SELECT COUNT(p.id) " + fromWhere;
         Query countQuery = entityManager.createNativeQuery(countSql);
         params.forEach(countQuery::setParameter);
@@ -490,7 +475,6 @@ public class CatalogService {
                     .build();
         }
 
-        // 2. Lấy danh sách ID của đúng trang yêu cầu kèm ORDER BY trực tiếp dưới PostgreSQL
         String orderByClause = buildOrderByClause(sortBy);
         String idSql = cteSql + " SELECT p.id " + fromWhere + " " + orderByClause + " LIMIT :limitVal OFFSET :offsetVal";
         Query idQuery = entityManager.createNativeQuery(idSql);

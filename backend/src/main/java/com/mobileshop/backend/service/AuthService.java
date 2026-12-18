@@ -104,22 +104,16 @@ public class AuthService {
         this.customGoogleVerifier = customGoogleVerifier;
     }
 
-    // =========================================================================
-    // 1. LUỒNG ĐĂNG NHẬP BẰNG SỐ ĐIỆN THOẠI (OTP 6 CHỮ SỐ - TÀI KHOẢN SĐT ĐỘC LẬP)
-    // =========================================================================
-
     @Transactional
     public void sendPhoneOtp(SendOtpRequest request, String ipAddress) {
         String phone = PhoneNumberUtils.normalizeVietnamMobile(request != null ? request.getPhoneNumber() : null);
         Instant now = Instant.now();
 
-        // 0. CN 44: Xác minh Cloudflare Turnstile trước khi cho phép sinh & gửi OTP
         boolean turnstileVerified = true;
         if (turnstileService != null) {
             turnstileVerified = turnstileService.verifyTurnstileToken(request.getTurnstileToken(), ipAddress);
         }
 
-        // 1. Kiểm tra giới hạn gửi lại: Tối đa 1 lần gửi lại OTP / 60 giây (CN 01 Bước 5 & CN 44 Bước 3)
         Optional<OtpRequest> latestOtpOpt = otpRequestRepository
                 .findTopByPhoneNumberAndPurposeOrderByCreatedAtDesc(phone, OtpPurpose.LOGIN);
 
@@ -134,14 +128,12 @@ public class AuthService {
             }
         }
 
-        // 2. Chống spam trên SĐT: Tối đa 5 lần yêu cầu OTP trong 10 phút trên 1 SĐT
         long recentCount = otpRequestRepository.countByPhoneNumberAndCreatedAtAfter(phone, now.minusSeconds(600));
         if (recentCount >= 5) {
             throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "OTP_PHONE_RATE_LIMIT",
                     "Số điện thoại này đã yêu cầu OTP quá 5 lần trong 10 phút. Vui lòng thử lại sau.");
         }
 
-        // 3. CN 44 Bước 3: Kiểm tra độc lập CẢ thiết bị VÀ địa chỉ IP (tối đa 5 OTP / ngày) để tránh lách qua đổi fingerprint
         int dailyLimit = maxDailyOtpPerIp > 0 ? maxDailyOtpPerIp : 5;
         String cleanDeviceFp = request.getDeviceFingerprint() != null && !request.getDeviceFingerprint().isBlank()
                 ? request.getDeviceFingerprint().trim()
@@ -164,13 +156,10 @@ public class AuthService {
             }
         }
 
-        // 4. Sinh mã OTP 6 chữ số ngẫu nhiên an toàn bằng SecureRandom
         String generatedOtp = String.format("%06d", secureRandom.nextInt(1_000_000));
 
-        // 5. Chọn Strategy gửi OTP cho đăng nhập (chỉ chấp nhận dev_mode hoặc TWILIO_VERIFY; prod bắt buộc TWILIO_VERIFY)
         OtpProvider provider = resolveOtpProvider();
 
-        // 6. Gửi OTP qua cổng dịch vụ trước khi vô hiệu hóa OTP cũ & lưu bản ghi mới
         boolean externalVerification = provider.usesExternalVerification();
         String otpHash;
         if (externalVerification) {
@@ -181,7 +170,6 @@ public class AuthService {
             otpHash = passwordEncoder.encode(effectiveOtp);
         }
 
-        // 7. Vô hiệu hóa mọi OTP đăng nhập cũ chưa sử dụng của SĐT này, sau đó lưu bản ghi mới
         otpRequestRepository.invalidateActiveOtpsByPhoneAndPurpose(phone, OtpPurpose.LOGIN);
 
         int expiryMins = otpExpiryMinutes > 0 ? otpExpiryMinutes : 5;
@@ -287,10 +275,6 @@ public class AuthService {
         return buildAuthResponse(accessToken, user);
     }
 
-    // =========================================================================
-    // 2. LUỒNG ĐĂNG NHẬP BẰNG GOOGLE ID TOKEN (CHÍNH THỨC)
-    // =========================================================================
-
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest request) {
         String idTokenString = request != null && request.getIdToken() != null
@@ -378,8 +362,6 @@ public class AuthService {
                     "Email này đã được liên kết với một tài khoản Google khác.");
         }
 
-        // CN 01 Bước 8 & CN 18 Bước 3: Nếu đây là tài khoản Nhân viên / Admin do Admin tạo sẵn theo kênh Google
-        // (phoneNumber == null, googleSub == null, role == STAFF | ADMIN) thì tự động liên kết google_sub lần đầu đăng nhập!
         boolean isPreCreatedStaffOrAdminGoogle = existingEmailUser.getPhoneNumber() == null
                 && (existingSub == null || existingSub.isBlank())
                 && (existingEmailUser.getRole() == Role.STAFF || existingEmailUser.getRole() == Role.ADMIN);
@@ -418,10 +400,6 @@ public class AuthService {
         return false;
     }
 
-    // =========================================================================
-    // 3. LẤY THÔNG TIN TÀI KHOẢN HIỆN TẠI & ĐĂNG XUẤT
-    // =========================================================================
-
     public AuthResponse.UserInfo getCurrentUserInfo(User currentUser) {
         validateAccountActive(currentUser);
         return toUserInfo(currentUser);
@@ -433,10 +411,6 @@ public class AuthService {
         userRepository.save(currentUser);
         log.info("[CN 01] Đã đăng xuất và thu hồi phiên JWT của userId={}", currentUser.getId());
     }
-
-    // =========================================================================
-    // HELPER METHODS
-    // =========================================================================
 
     private OtpProvider resolveOtpProvider() {
         return OtpProviderUtils.resolveSmsProvider(otpProviders, environment, configuredLoginOtpProvider);

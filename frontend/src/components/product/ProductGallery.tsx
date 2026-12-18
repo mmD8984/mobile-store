@@ -71,12 +71,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
     });
 
     if (effectiveColor) {
-      // 1. Images explicitly tagged for the selected color
       sortedImages
         .filter((img) => sameAttrValue(img.colorLabel, effectiveColor))
         .forEach((img) => pushSlide(img.imageUrl, img.altText, img.colorLabel));
 
-      // 2. Selected SKU thumbnail (or any SKU of the same color)
       if (selectedSku?.thumbnailUrl) {
         pushSlide(selectedSku.thumbnailUrl, `${productName} - ${effectiveColor}`, effectiveColor);
       } else {
@@ -92,12 +90,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         }
       }
 
-      // 3. Shared multi-angle product detail images (neutral/unassigned color)
       sortedImages
         .filter((img) => !img.colorLabel && !img.skuId)
         .forEach((img) => pushSlide(img.imageUrl, img.altText, null));
 
-      // 4. Other color variants at the end so user can still browse full gallery
       sortedImages
         .filter(
           (img) => img.colorLabel && !sameAttrValue(img.colorLabel, effectiveColor)
@@ -124,7 +120,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  // Reset to the first image whenever the selected color or SKU changes
   useEffect(() => {
     setActiveIndex(0);
   }, [effectiveColor, selectedSku?.id]);
@@ -150,7 +145,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Primary Stage */}
       <div className="relative aspect-square rounded-3xl bg-container border border-line p-6 flex items-center justify-center overflow-hidden shadow-sm group">
         <ConcentricRipple size="lg" tone="accent" />
 
@@ -243,7 +237,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         )}
       </div>
 
-      {/* Thumbnail Strip */}
       {validSlides.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {validSlides.map((slide, idx) => {
@@ -276,7 +269,6 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         </div>
       )}
 
-      {/* Fullscreen Lightbox */}
       {lightboxOpen && currentSlide && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"

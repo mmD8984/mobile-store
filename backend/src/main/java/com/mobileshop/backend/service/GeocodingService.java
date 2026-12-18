@@ -28,10 +28,6 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * CN 44: Dịch vụ Reverse & Forward Geocoding tích hợp bộ nhớ đệm PostgreSQL (bảng geocoding_cache).
- * Giảm thiểu chi phí gọi Google Maps API thông qua cơ chế băm SHA-256 và tái sử dụng tọa độ đã tra cứu.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -68,7 +64,6 @@ public class GeocodingService {
     public GeocodingResultDto reverseGeocode(double lat, double lng) {
         validateCoordinates(lat, lng);
 
-        // Chuẩn hóa làm tròn 4 chữ số thập phân (~11m) để tăng tỷ lệ trúng Cache (Cache Hit)
         double normLat = Math.round(lat * 10000.0) / 10000.0;
         double normLng = Math.round(lng * 10000.0) / 10000.0;
         String rawQuery = String.format(Locale.US, "REVERSE:%.4f,%.4f", normLat, normLng);
@@ -192,7 +187,6 @@ public class GeocodingService {
             }
         }
 
-        // Fallback nội bộ theo khu vực Việt Nam khi chưa cấu hình GOOGLE_MAPS_API_KEY
         if (Math.abs(lat - 10.7746) < 0.05 && Math.abs(lng - 106.7036) < 0.05) {
             return new ResolvedLocation(
                     String.format(Locale.US, "Khu vực Trung tâm Quận 1, TP. Hồ Chí Minh (%.4f, %.4f)", lat, lng),

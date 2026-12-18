@@ -38,11 +38,6 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Bộ kiểm thử tích hợp toàn diện Giai đoạn 1 (22 chức năng: CN01..CN20, CN37, CN44)
- * Chạy trực tiếp trên PostgreSQL 17 (mobile_store_db) với @Transactional tự động rollback cuối mỗi test
- * nhằm bảo toàn 100% dữ liệu thực có sẵn.
- */
 @SpringBootTest
 @Transactional
 @TestPropertySource(properties = {
@@ -112,10 +107,6 @@ class Phase1ComprehensiveIntegrationTests {
         staffStore1Bearer = "Bearer " + jwtService.generateToken(staffStore1);
         adminBearer = "Bearer " + jwtService.generateToken(adminUser);
     }
-
-    // =========================================================================
-    // 1. CN 01 & CN 44: OTP LOGIN, LOGOUT TOKEN REVOCATION, RATE LIMIT & GEOCODING CACHE
-    // =========================================================================
 
     @Test
     @DisplayName("CN01 & CN44: Đăng nhập OTP SĐT mới + Turnstile + Đăng xuất thu hồi JWT tức thì")
@@ -240,10 +231,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(jsonPath("$.data.hitCount").value(2));
     }
 
-    // =========================================================================
-    // 2. CN 02: PROFILE IMMUTABLE IDENTITY & ADDRESS BOOK
-    // =========================================================================
-
     @Test
     @DisplayName("CN02: Cập nhật hồ sơ giữ nguyên SĐT gốc, thêm 2 địa chỉ & xóa địa chỉ không mặc định")
     void cn02_profileUpdateAndAddressBookLifecycle() throws Exception {
@@ -336,14 +323,9 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(status().isBadRequest());
     }
 
-    // =========================================================================
-    // 3. CN 03 & CN 04: RBAC, HARD STORE SCOPE & STANDARDIZED VALIDATION ERRORS
-    // =========================================================================
-
     @Test
     @DisplayName("CN03 & CN20: Kiểm soát phân quyền 3 vai trò (CUSTOMER, STAFF, ADMIN) và khóa cứng phạm vi chi nhánh")
     void cn03_cn20_shouldEnforceRbacAndHardStoreScope() throws Exception {
-        // Chưa đăng nhập -> 401
         mockMvc.perform(get("/api/v1/cart"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/pos/catalog"))
@@ -351,7 +333,6 @@ class Phase1ComprehensiveIntegrationTests {
         mockMvc.perform(get("/api/v1/admin/stores"))
                 .andExpect(status().isUnauthorized());
 
-        // CUSTOMER: Được vào giỏ hàng/hồ sơ, bị chặn khỏi POS/Kho/Admin
         mockMvc.perform(get("/api/v1/cart").header("Authorization", customerBearer))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/profile").header("Authorization", customerBearer))
@@ -365,7 +346,6 @@ class Phase1ComprehensiveIntegrationTests {
         mockMvc.perform(get("/api/v1/inventory/stocks").header("Authorization", customerBearer))
                 .andExpect(status().isForbidden());
 
-        // STAFF Chi nhánh 1: Được vào POS & Kho chi nhánh 1; bị chặn khỏi Kho chi nhánh 2, Admin và Giỏ hàng khách lẻ
         mockMvc.perform(get("/api/v1/pos/catalog").header("Authorization", staffStore1Bearer))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/inventory/stocks")
@@ -383,7 +363,6 @@ class Phase1ComprehensiveIntegrationTests {
         mockMvc.perform(get("/api/v1/profile").header("Authorization", staffStore1Bearer))
                 .andExpect(status().isForbidden());
 
-        // ADMIN: Toàn quyền Admin & Kho mọi chi nhánh; bị chặn khỏi POS của nhân viên quầy và Giỏ hàng khách lẻ
         mockMvc.perform(get("/api/v1/admin/stores").header("Authorization", adminBearer))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/inventory/stocks")
@@ -413,10 +392,6 @@ class Phase1ComprehensiveIntegrationTests {
         assertThat(body).doesNotContain("java.lang.", "org.springframework.");
     }
 
-    // =========================================================================
-    // 4. CN 05, CN 06, CN 07: SEARCH, MULTI-FILTER, PAGINATION & PRODUCT GALLERY
-    // =========================================================================
-
     @Test
     @DisplayName("CN05, CN06, CN07: Tìm kiếm đa tiêu chí, phân trang /products/paged và xem chi tiết ảnh/SKU")
     void cn05_cn06_cn07_searchFilterPagedAndProductDetail() throws Exception {
@@ -437,10 +412,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(jsonPath("$.data.images", hasSize(greaterThanOrEqualTo(5))))
                 .andExpect(jsonPath("$.data.skus", hasSize(greaterThanOrEqualTo(5))));
     }
-
-    // =========================================================================
-    // 5. CN 08 & CN 09: ADMIN CATEGORY/BRAND SAFE DELETE & PRODUCT/SKU/UPLOAD
-    // =========================================================================
 
     @Test
     @DisplayName("CN08: Tạo & xóa danh mục rỗng thành công; chặn xóa danh mục đang có sản phẩm (HTTP 409)")
@@ -504,10 +475,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(jsonPath("$.data.requiresSerial").value(true))
                 .andExpect(jsonPath("$.data.totalAvailableStock").value(0));
     }
-
-    // =========================================================================
-    // 6. CN 10, CN 11, CN 13, CN 14, CN 15: CART, HAVERSINE CHECKOUT, VIETQR, CANCEL & REFUND
-    // =========================================================================
 
     @Test
     @DisplayName("CN10, CN11, CN13, CN14, CN15: Giỏ hàng DB -> Đặt VietQR -> Xác nhận PAID -> Khách Hủy -> REFUND_PENDING -> Kế toán Hoàn tiền REFUNDED")
@@ -666,10 +633,6 @@ class Phase1ComprehensiveIntegrationTests {
                         ))))
                 .andExpect(status().isConflict());
     }
-
-    // =========================================================================
-    // 7. CN 16 & CN 12: FULFILLMENT 1-N IMEIs, COMPLETED WARRANTY & DELIVERY_FAILED RESTOCK
-    // =========================================================================
 
     @Test
     @DisplayName("CN16 & CN12: Đơn mua 2 máy (N=2 IMEI) -> Quét đủ 2 IMEI -> SHIPPING -> COMPLETED trừ kho & tra cứu Bảo hành 2 IMEI")
@@ -873,10 +836,6 @@ class Phase1ComprehensiveIntegrationTests {
         assertThat(reloaded.getStatus()).isEqualTo("IN_STOCK");
     }
 
-    // =========================================================================
-    // 8. CN 17 & CN 18: STORE DEACTIVATION GUARD, STAFF TRANSFER & IMMEDIATE LOCK
-    // =========================================================================
-
     @Test
     @DisplayName("CN17: Chặn tạm đóng cửa hàng khi chi nhánh đang có đơn hàng chưa hoàn tất (HTTP 409)")
     void cn17_shouldBlockDeactivatingStoreWithActiveOrders() throws Exception {
@@ -962,10 +921,6 @@ class Phase1ComprehensiveIntegrationTests {
                         .header("Authorization", newStaffToken))
                 .andExpect(status().isUnauthorized());
     }
-
-    // =========================================================================
-    // 9. CN 37 & CN 19: EXCEL IMEI GOODS RECEIPT, STOCKTAKE & POS DIRECT DEDUCTION
-    // =========================================================================
 
     @Test
     @DisplayName("CN37 & CN19: Upload Excel IMEI chuẩn Luhn -> Nhập kho +2 -> Bán POS trừ thẳng quantity giữ nguyên reserved_quantity")
@@ -1099,10 +1054,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(status().isBadRequest());
     }
 
-    // =========================================================================
-    // 10. MULTI-SKU PARENT PRODUCT, COLOR GALLERY, CART LINES & ORDER SNAPSHOTS
-    // =========================================================================
-
     @Test
     @DisplayName("Multi-SKU: Chặn tạo trùng tổ hợp thuộc tính trong cùng sản phẩm cha (409) & quản lý bộ ảnh theo màu")
     void multiSku_adminBlocksDuplicateVariantCombinationAndUpdatesColorGallery() throws Exception {
@@ -1145,7 +1096,6 @@ class Phase1ComprehensiveIntegrationTests {
         long newProductId = objectMapper.readTree(createProdRes.getResponse().getContentAsString())
                 .path("data").path("id").asLong();
 
-        // Thử thêm SKU khác mã nhưng trùng tổ hợp thuộc tính (kể cả viết thường / dùng khóa đồng nghĩa storage) -> 409 Conflict
         mockMvc.perform(post("/api/v1/admin/products/" + newProductId + "/skus")
                         .header("Authorization", adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1159,7 +1109,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_VARIANT_COMBINATION"));
 
-        // Cập nhật thư viện ảnh đa góc chụp và gán nhãn màu
         mockMvc.perform(put("/api/v1/admin/products/" + newProductId + "/images")
                         .header("Authorization", adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1195,7 +1144,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .filter(s -> "IP15-256-BLACK".equals(s.getSkuCode()))
                 .findFirst().orElseThrow();
 
-        // Chặn thêm vào giỏ đối với SKU có tồn tại nhưng hết hàng (availableQuantity = 0)
         mockMvc.perform(post("/api/v1/cart/items")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1206,7 +1154,6 @@ class Phase1ComprehensiveIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OUT_OF_STOCK"));
 
-        // Làm sạch giỏ và thêm 2 SKU khác dung lượng của cùng sản phẩm cha iPhone 15 -> phải tách thành 2 dòng riêng biệt
         mockMvc.perform(delete("/api/v1/cart").header("Authorization", customerBearer))
                 .andExpect(status().isOk());
 
@@ -1258,13 +1205,11 @@ class Phase1ComprehensiveIntegrationTests {
         long orderId = objectMapper.readTree(checkoutRes.getResponse().getContentAsString())
                 .path("data").path("id").asLong();
 
-        // Kiểm tra kho trừ giữ chỗ chính xác theo từng SKU độc lập
         assertThat(storeInventoryRepository.findByStoreIdAndSkuIdForUpdate(1L, ip15Blue128.getId())
                 .orElseThrow().getReservedQuantity()).isEqualTo(res128Before + 1);
         assertThat(storeInventoryRepository.findByStoreIdAndSkuIdForUpdate(1L, ip15Blue256.getId())
                 .orElseThrow().getReservedQuantity()).isEqualTo(res256Before + 1);
 
-        // Sau khi đặt hàng, Admin đổi tên, mã SKU và tăng giá bán của IP15-128-BLUE
         mockMvc.perform(put("/api/v1/admin/skus/" + ip15Blue128.getId())
                         .header("Authorization", adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -1279,7 +1224,6 @@ class Phase1ComprehensiveIntegrationTests {
                         ))))
                 .andExpect(status().isOk());
 
-        // Đơn hàng lịch sử vẫn phải giữ nguyên mã SKU, tên phiên bản, ảnh và đơn giá tại thời điểm đặt!
         mockMvc.perform(get("/api/v1/orders/my-orders/" + orderId)
                         .header("Authorization", customerBearer))
                 .andExpect(status().isOk())

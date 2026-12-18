@@ -2,7 +2,6 @@ import { apiClient, getApiBaseRoot } from './apiClient';
 import { ApiResponse, Order } from '@/types/models';
 import { LoyaltyPointTx } from './promotionAndLoyaltyService';
 
-// --- CN 38: Stock Transfers ---
 export interface TransferSerialRecord {
   id: number;
   serialId: number;
@@ -45,7 +44,6 @@ export interface StockTransferRecord {
   items: TransferItemRecord[];
 }
 
-// --- CN 39: 30-Day 1-to-1 IMEI RMA ---
 export interface ImeiRmaLookupResult {
   eligible: boolean;
   ineligibilityReason?: string;
@@ -100,7 +98,6 @@ export interface RmaRecord {
   createdAt: string;
 }
 
-// --- CN 35: Customer 360 ---
 export interface Customer360Summary {
   userId: number;
   fullName: string;
@@ -144,7 +141,6 @@ export interface Customer360Detail {
   loyaltyHistory: LoyaltyPointTx[];
 }
 
-// --- CN 36: Dashboard KPI & O2O Attribution ---
 export interface DashboardKpiReport {
   fromDate: string;
   toDate: string;
@@ -204,7 +200,6 @@ export interface DashboardKpiReport {
   }>;
 }
 
-// --- CN 41: 3PL Shipping ---
 export interface CarrierQuote {
   carrierCode: 'GHN' | 'GHTK';
   carrierName: string;
@@ -213,7 +208,6 @@ export interface CarrierQuote {
 }
 
 export const enterpriseOpsService = {
-  // --- CN 38: Stock Transfers ---
   async listTransfers(params?: {
     storeId?: number;
     status?: string;
@@ -287,7 +281,6 @@ export const enterpriseOpsService = {
     return `${getApiBaseRoot()}/transfers/${id}/print`;
   },
 
-  // --- CN 39: RMA ---
   async lookupRmaImei(imei: string, storeId?: number): Promise<ImeiRmaLookupResult> {
     const res = await apiClient.get<ApiResponse<ImeiRmaLookupResult>>(
       `/rma/lookup-imei/${encodeURIComponent(imei.trim())}`,
@@ -319,7 +312,6 @@ export const enterpriseOpsService = {
     return `${getApiBaseRoot()}/rma/${id}/print`;
   },
 
-  // --- CN 35: Customer 360 ---
   async listCustomers360(params?: {
     keyword?: string;
     tierCode?: string;
@@ -365,7 +357,6 @@ export const enterpriseOpsService = {
     return res.data.data;
   },
 
-  // --- CN 36: Dashboard KPI & Excel ---
   async getDashboardKpi(params?: {
     startDate?: string;
     endDate?: string;
@@ -419,7 +410,6 @@ export const enterpriseOpsService = {
     window.URL.revokeObjectURL(url);
   },
 
-  // --- CN 41: 3PL Shipping ---
   async calculateShippingQuotes(payload: {
     distanceKm?: number;
     totalWeightGrams?: number;

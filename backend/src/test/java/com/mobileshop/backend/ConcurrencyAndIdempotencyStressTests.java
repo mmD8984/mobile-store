@@ -23,11 +23,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Kiểm thử đồng thời đa luồng thực tế (Multi-threaded Concurrency & Idempotency Stress Tests)
- * KHÔNG đặt @Transactional ở mức class để các luồng song song thực sự tranh chấp khóa dòng
- * PESSIMISTIC_WRITE dưới PostgreSQL 17, và dọn sạch 100% bản ghi tạm trong @AfterEach.
- */
 @SpringBootTest
 @ActiveProfiles("test")
 class ConcurrencyAndIdempotencyStressTests {
@@ -67,9 +62,6 @@ class ConcurrencyAndIdempotencyStressTests {
 
     @Autowired
     private FlashSaleItemRepository flashSaleItemRepository;
-
-    @Autowired
-    private ShipmentRepository shipmentRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -377,7 +369,6 @@ class ConcurrencyAndIdempotencyStressTests {
         assertThat(firstProcessedCount.get()).isEqualTo(1);
         assertThat(duplicateCount.get()).isEqualTo(4);
 
-        // Đẩy đơn sang 3PL rồi bắn đồng thời 5 Webhook trùng webhook_event_id
         User admin = userRepository.findByPhoneNumber("0901000001").orElseThrow();
         Shipping3plService.Push3plOrderRequest pushReq = new Shipping3plService.Push3plOrderRequest();
         pushReq.setCarrierCode("GHN");
@@ -567,7 +558,6 @@ class ConcurrencyAndIdempotencyStressTests {
         OrderService.ConfirmCashPaymentResponse cashRes = cashFuture.get(15, TimeUnit.SECONDS);
         pool.shutdownNow();
 
-        // Một bên thắng ghi PAID, bên còn lại nhận biết đã PAID và không ghi nhận lần thu thứ hai!
         boolean webhookWon = "PAID".equals(whRes.getResolution()) && cashRes.isAlreadyPaid();
         boolean cashWon = !cashRes.isAlreadyPaid()
                 && "ORDER_ALREADY_PAID_RECORDED_FOR_REVIEW".equals(whRes.getResolution());

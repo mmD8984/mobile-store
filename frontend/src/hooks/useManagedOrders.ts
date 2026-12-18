@@ -69,7 +69,6 @@ export function useManagedOrders({ lockedStoreId }: UseManagedOrdersOptions = {}
     fetchOrders(false);
   }, [fetchOrders]);
 
-  // Đồng bộ tự động khi có đơn đang chờ quét VietQR (Phương thức 1 hoặc Phương thức 4)
   const hasWatchableQrOrder = orders.some((o) => canOpenVietQrForOrder(o));
   useEffect(() => {
     if (!hasWatchableQrOrder) return;

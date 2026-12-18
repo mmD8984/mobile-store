@@ -1,18 +1,11 @@
 import React from 'react';
 
 interface ConcentricRippleProps {
-  /** Kích thước vòng gợn sóng: sm (nhỏ - icon badge), md (vừa - khung ảnh thẻ), lg (lớn - hero / banner) */
   size?: 'sm' | 'md' | 'lg';
-  /** Tông màu đường viền gợn sóng */
   tone?: 'accent' | 'light' | 'danger' | 'info';
-  /** Lớp CSS bổ sung cho vùng chứa */
   className?: string;
 }
 
-/**
- * Thành phần Vòng gợn sóng lan tỏa đồng tâm (@keyframes auth-ripple)
- * Dùng để tạo điểm nhấn thị giác cho Định vị Radar GPS O2O, Tâm điểm Sản phẩm Flagship & Trạng thái trống.
- */
 export const ConcentricRipple: React.FC<ConcentricRippleProps> = ({
   size = 'md',
   tone = 'accent',

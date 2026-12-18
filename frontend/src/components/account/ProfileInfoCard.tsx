@@ -77,7 +77,6 @@ export const ProfileInfoCard: React.FC<ProfileInfoCardProps> = ({
         </div>
       )}
 
-      {/* Locked Login Identifier (Hide opposite channel completely) */}
       {accountChannel === 'PHONE' ? (
         <div className="p-3.5 rounded-2xl border border-line bg-muted/50 space-y-1">
           <div className="flex items-center justify-between text-caption">

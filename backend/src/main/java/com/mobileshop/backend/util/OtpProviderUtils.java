@@ -8,9 +8,6 @@ import org.springframework.http.HttpStatus;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Tiện ích kiểm tra và phân giải chế độ OTP hợp lệ (chỉ chấp nhận dev_mode hoặc TWILIO_VERIFY).
- */
 public final class OtpProviderUtils {
 
     public static final String MODE_DEV = "dev_mode";

@@ -165,7 +165,6 @@ export const SkuManagementTable: React.FC<SkuManagementTableProps> = ({
       return;
     }
 
-    // Resolve color-matched image automatically if admin leaves SKU thumbnail blank
     let resolvedThumb = thumbnailUrl.trim();
     if (!resolvedThumb && variantAttributes.color && product.images) {
       const matchedImg = product.images.find((im) =>
@@ -215,7 +214,6 @@ export const SkuManagementTable: React.FC<SkuManagementTableProps> = ({
         </div>
       )}
 
-      {/* Existing SKUs Table */}
       <div className="rounded-2xl border border-line overflow-x-auto">
         <table className="w-full text-left border-collapse text-caption">
           <thead>
@@ -358,7 +356,6 @@ export const SkuManagementTable: React.FC<SkuManagementTableProps> = ({
         </table>
       </div>
 
-      {/* Add / Edit SKU Form */}
       <div className="p-4 rounded-2xl border border-line bg-muted/30 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="font-bold text-fg">

@@ -12,12 +12,6 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
-/**
- * Dịch vụ gửi Email OTP (bảo mật tiêu điểm Loyalty cho tài khoản Google - CN 43 Bước 6)
- * và thông báo phát hành Hóa đơn Điện tử VAT (CN 42 Bước 7).
- * - dev_mode: Ghi nhận nội bộ trên Console DEV/TEST (tuyệt đối chặn trên prod).
- * - TWILIO_VERIFY: Gửi qua máy chủ SMTP chuẩn nếu đã cấu hình; trên prod bắt buộc phải cấu hình SMTP.
- */
 @Service
 @Slf4j
 public class EmailNotificationService {

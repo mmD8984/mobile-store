@@ -153,7 +153,6 @@ export const reviewService = {
     await apiClient.post(`/reviews/${reviewId}/report`, { reason: reason.trim() });
   },
 
-  // --- Admin Moderation (CN 34) ---
   async getAllReviewsAdmin(params?: {
     moderationStatus?: string;
     rating?: number;

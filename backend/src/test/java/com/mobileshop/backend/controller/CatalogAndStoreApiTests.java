@@ -107,7 +107,6 @@ class CatalogAndStoreApiTests {
     @Test
     @DisplayName("GET /api/v1/products/{slug} trả về đầy đủ highlights, bài mô tả có cấu trúc, bảng thông số và tương thích chuẩn xác")
     void shouldReturnVerifiedHighlightsDescriptionsSpecsAndCompatibilities() throws Exception {
-        // 1. Điện thoại: đủ 5 điểm nổi bật, bài viết 7 mục và bảng thông số >= 20 trường tiếng Việt
         mockMvc.perform(get("/api/v1/products/iphone-16-pro-max-vna"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.shortDescription", not(emptyOrNullString())))
@@ -118,21 +117,18 @@ class CatalogAndStoreApiTests {
                 .andExpect(jsonPath("$.data.specifications['Vi xử lý (Chipset)']", containsString("A18 Pro")))
                 .andExpect(jsonPath("$.data.specifications['Bộ nhớ trong']").value("256GB / 512GB / 1TB"));
 
-        // 2. Phụ kiện tai nghe: AirPods 4 tiêu chuẩn phân biệt rõ với bản ANC
         mockMvc.perform(get("/api/v1/products/tai-nghe-apple-airpods-4"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.highlights", hasSize(greaterThanOrEqualTo(5))))
                 .andExpect(jsonPath("$.data.description", containsString("Không trang bị")))
                 .andExpect(jsonPath("$.data.compatibleDeviceNames", hasItem("iPhone 16")));
 
-        // 3. Phụ kiện cáp Lightning: chỉ tương thích iPhone cổng Lightning, không gán nhầm iPhone 15/16/17
         mockMvc.perform(get("/api/v1/products/cap-sac-apple-usbc-to-lightning-1m"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.highlights", hasSize(greaterThanOrEqualTo(5))))
                 .andExpect(jsonPath("$.data.compatibleDeviceNames", hasItems("iPhone 14 Pro Max", "iPhone 14", "iPhone 13")))
                 .andExpect(jsonPath("$.data.compatibleDeviceNames", not(hasItem("iPhone 16 Pro Max"))));
 
-        // 4. Linh kiện thay thế (COMPONENT): Pin Pisen iPhone 14 Pro Max đồng bộ cả 2 phiên bản SKU
         mockMvc.perform(get("/api/v1/products/pin-pisen-chuan-iphone-14-pro-max"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.productType").value("COMPONENT"))

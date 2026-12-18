@@ -31,12 +31,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/**
- * CN 42: Tích hợp Hóa đơn Điện tử VAT Tự động (Nhà cung cấp chuẩn: MISA meInvoice).
- * - Tra cứu tự động Mã số thuế doanh nghiệp (VietQR Business API + bộ dữ liệu đối chiếu).
- * - Khi đơn hàng đạt COMPLETED & PAID: Tự động phân tách thuế suất GTGT (0%, 5%, 8%, 10%),
- *   ký số phát hành hóa đơn điện tử kèm Mã Cơ quan Thuế và gửi Email + Thông báo tải PDF/XML.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -146,10 +140,6 @@ public class VatInvoiceService {
         private Instant createdAt;
     }
 
-    // =========================================================================
-    // 1. TRA CỨU MÃ SỐ THUẾ DOANH NGHIỆP TỰ ĐỘNG (CN 42 BƯỚC 3)
-    // =========================================================================
-
     public TaxCodeLookupDto lookupBusinessTaxCode(String rawTaxCode) {
         String taxCode = rawTaxCode != null ? rawTaxCode.trim() : "";
         if (!taxCode.matches("^[0-9]{10}(-[0-9]{3})?$")) {
@@ -199,10 +189,6 @@ public class VatInvoiceService {
         throw new AppException(HttpStatus.NOT_FOUND, "TAX_CODE_NOT_FOUND_ONLINE",
                 "Chưa tra cứu được tự động thông tin doanh nghiệp cho MST " + taxCode + ". Quý khách có thể nhập trực tiếp Tên công ty và Địa chỉ đăng ký kinh doanh.");
     }
-
-    // =========================================================================
-    // 2. ĐĂNG KÝ YÊU CẦU XUẤT HÓA ĐƠN VAT KHI ĐẶT HÀNG & PHÁT HÀNH TỰ ĐỘNG
-    // =========================================================================
 
     public void validateVatInput(VatInvoiceRequestInput input) {
         if (input == null) {
@@ -256,9 +242,6 @@ public class VatInvoiceService {
                 .build());
     }
 
-    /**
-     * CN 42 Bước 4-7: Tự động phát hành Hóa đơn điện tử khi đơn hàng đạt COMPLETED & PAID.
-     */
     @Transactional
     public Optional<VatInvoiceDto> autoIssueIfRequiredOnCompletedOrder(Order order) {
         if (!Boolean.TRUE.equals(order.getRequiresVatInvoice()) || Boolean.TRUE.equals(order.getIsSplitParent())) {
@@ -331,10 +314,6 @@ public class VatInvoiceService {
         }
         return list.stream().map(i -> mapToDto(i, codeByOrderId.getOrDefault(i.getOrderId(), "#" + i.getOrderId()))).toList();
     }
-
-    // =========================================================================
-    // 3. TẢI BẢN THỂ HIỆN PDF/HTML & DỮ LIỆU GỐC XML CHUẨN TỔNG CỤC THUẾ
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public String renderPrintableInvoiceHtml(Long invoiceId) {
@@ -499,10 +478,6 @@ public class VatInvoiceService {
         );
     }
 
-    // =========================================================================
-    // INTERNAL ISSUANCE ENGINE
-    // =========================================================================
-
     private VatInvoiceDto issueVatInvoiceInternal(VatInvoice inv, Order order) {
         List<OrderItem> items = orderItemRepository.findByOrderIdWithSku(order.getId());
         VatComputation comp = computeVatBreakdown(order, items);
@@ -556,7 +531,6 @@ public class VatInvoiceService {
                 inv.setErrorMessage("Lỗi kết nối MISA meInvoice: " + e.getClass().getSimpleName());
             }
         } else if (!isProd && Boolean.parseBoolean(environment.getProperty("app.sandbox-enabled", "true"))) {
-            // Sandbox chuẩn trong DEV/TEST (tuyệt đối không chạy trên PROD)
             inv.setInvoiceTemplateCode("1/001");
             inv.setInvoiceSeries("C26TMM");
             inv.setInvoiceNumber(String.format("%07d", 100000 + inv.getId()));
@@ -634,7 +608,6 @@ public class VatInvoiceService {
                 .subtract(order.getRefundedAmount() != null ? order.getRefundedAmount() : BigDecimal.ZERO)
                 .max(BigDecimal.ZERO);
 
-        // Điều chỉnh theo tỷ lệ nếu đơn có áp dụng chiết khấu cấp đơn (Voucher / Điểm thưởng) hoặc phí giao hàng
         BigDecimal itemsGross = sumNet.add(sumVat);
         if (itemsGross.compareTo(BigDecimal.ZERO) > 0 && itemsGross.compareTo(totalPayable) != 0) {
             BigDecimal ratio = totalPayable.divide(itemsGross, 6, RoundingMode.HALF_UP);

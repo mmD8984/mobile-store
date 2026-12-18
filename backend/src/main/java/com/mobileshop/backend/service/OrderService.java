@@ -27,16 +27,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Dịch vụ Điều phối Đơn hàng Đa kênh O2O Trung tâm:
- * - CN 11, 13, 14, 15, 16: Giao tận nơi 1 kho, COD/VietQR, Lịch sử N IMEI, Hủy đơn, Hoàn kho DELIVERY_FAILED & Kế toán hoàn tiền.
- * - CN 23: Định giá Combo phụ kiện mua kèm phía Server.
- * - CN 24: Tự động tách Đơn gốc (Parent Order) & các Đơn con (Sub-orders) đa kho tối ưu số kiện + Haversine.
- * - CN 25: Đặt giữ hàng Nhận tại cửa hàng (Click & Collect 24 giờ) + Thông báo đẩy PWA khi READY_FOR_PICKUP.
- * - CN 26: Khởi tạo giao dịch Thanh toán Chuyển khoản SePay VietQR tự động hạn 15 phút & xử lý tiền về muộn.
- * - CN 29 & 30: Xử lý đơn chi nhánh, Pessimistic Lock chống bán âm & hỗ trợ Background Jobs thu hồi tồn treo.
- * - CN 40, 41, 42, 43: Tích hợp Flash Sale, Voucher, Cước vận chuyển 3PL, Hóa đơn điện tử VAT & Điểm thưởng Loyalty.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -88,10 +78,6 @@ public class OrderService {
 
     @Value("${vietqr.qr-provider:SEPAY}")
     private String vietqrQrProvider;
-
-    // =========================================================================
-    // DTO REQUESTS & RESPONSES
-    // =========================================================================
 
     @Data
     @NoArgsConstructor
@@ -171,23 +157,18 @@ public class OrderService {
 
     @Data
     public static class PlaceDeliveryOrderRequest {
-        // DELIVERY (mặc định) hoặc CLICK_AND_COLLECT (CN 25)
         private String orderChannel = "DELIVERY";
 
         private Long addressId;
         private Long preferredStoreId;
 
-        // Phục vụ Click & Collect 24h (CN 25)
         private Long pickupStoreId;
         private Instant expectedPickupAt;
 
-        // Phục vụ xác nhận minh bạch Tách đơn đa kho tự động (CN 24)
         private Boolean allowSplitOrder = false;
 
-        // Đơn vị vận chuyển 3PL lựa chọn (GHN | GHTK) (CN 41)
         private String carrierCode = "GHN";
 
-        // Trường địa chỉ trực tiếp nếu khách chưa chọn addressId có sẵn
         private String recipientName;
         private String recipientPhone;
         private String province;
@@ -201,13 +182,11 @@ public class OrderService {
         @NotBlank(message = "Phương thức thanh toán là bắt buộc")
         private String paymentMethod;
 
-        // Khuyến mại Flash Sale, Voucher (CN 40) & Điểm thưởng VIP Loyalty (CN 43)
         private Boolean applyFlashSale = false;
         private String voucherCode;
         private Integer loyaltyPointsToRedeem = 0;
         private String loyaltyOtpCode;
 
-        // Hóa đơn Điện tử VAT cho doanh nghiệp (CN 42)
         private Boolean requiresVatInvoice = false;
         @Valid
         private VatInvoiceService.VatInvoiceRequestInput vatInvoiceInfo;
@@ -467,10 +446,6 @@ public class OrderService {
             Long crossSellComboId
     ) {}
 
-    // =========================================================================
-    // 1. ĐÁNH GIÁ KHO PHỤC VỤ & TÍNH PHƯƠNG ÁN TÁCH ĐƠN SUB-ORDERS TỐI ƯU (CN 11, 24, 41)
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public FulfillmentEvaluationDto evaluateDeliveryFulfillment(User currentUser, EvaluateFulfillmentRequest req) {
         storeScopeGuard.requireAuthenticated(currentUser);
@@ -602,8 +577,6 @@ public class OrderService {
         boolean singleStoreOk = recommended != null;
         boolean needSplit = chainEnough && !singleStoreOk;
 
-        // CN 24 Bước 3: Thuật toán gom nhóm tối ưu (ưu tiên ít số kiện nhất & khoảng cách Haversine gần nhất,
-        // hỗ trợ cả trường hợp 1 SKU số lượng lớn nằm rải ở nhiều kho)
         List<SplitCartSuggestionGroupDto> splitSuggestions = new ArrayList<>();
         BigDecimal totalEstShip = singleStoreOk ? recommended.getEstimatedShippingFee() : BigDecimal.ZERO;
 
@@ -634,7 +607,6 @@ public class OrderService {
                     }
                     if (unitsCovered <= 0) continue;
 
-                    // Ưu tiên kho gom được trọn vẹn nhiều dòng SKU nhất -> tổng số đơn vị nhiều nhất -> Haversine gần nhất (storeMatches đã sort distance ASC)
                     if (fullSkus > bestFullSkusCount
                             || (fullSkus == bestFullSkusCount && unitsCovered > bestTotalUnitsCovered)) {
                         bestStore = sm;
@@ -715,10 +687,6 @@ public class OrderService {
                 .build();
     }
 
-    // =========================================================================
-    // 2. ĐẶT HÀNG GIAO TẬN NƠI / TÁCH SUB-ORDERS / CLICK & COLLECT 24H (CN 11, 23, 24, 25, 26, 40, 41, 42, 43)
-    // =========================================================================
-
     @Transactional
     public OrderDetailDto placeDeliveryOrder(User currentUser, PlaceDeliveryOrderRequest req) {
         storeScopeGuard.requireAuthenticated(currentUser);
@@ -759,12 +727,10 @@ public class OrderService {
             }
         }
 
-        // Nhánh 1: Đặt giữ hàng Nhận tại cửa hàng (Click & Collect 24 giờ - CN 25)
         if ("CLICK_AND_COLLECT".equals(channel)) {
             return placeClickAndCollectOrderInternal(currentUser, req, paymentMethod, lineDrafts, requestedQtyBySku, sortedSkuIds, skuMap, now);
         }
 
-        // Nhánh 2: Đặt hàng Giao tận nơi (1 kho CN 11 hoặc Tự động Tách đơn Sub-orders đa kho CN 24)
         ResolvedShippingDestination dest = resolveShippingDestination(currentUser, req);
         String carrierCode = req.getCarrierCode() != null && !req.getCarrierCode().isBlank()
                 ? req.getCarrierCode().trim().toUpperCase(Locale.ROOT)
@@ -900,7 +866,6 @@ public class OrderService {
             Map<Long, ProductSku> skuMap,
             Instant now
     ) {
-        // 1. Khóa dòng Pessimistic Lock trên store_inventories theo thứ tự sku_id ASC
         Map<Long, StoreInventory> invBySkuId = storeInventoryRepository
                 .findByStoreIdAndSkuIdInForUpdate(store.getId(), sortedSkuIds)
                 .stream()
@@ -916,7 +881,6 @@ public class OrderService {
             }
         }
 
-        // 2. Định giá từng dòng phía Server (Flash Sale CN 40 + Combo mua kèm CN 23)
         List<PricedLineItem> pricedLines = priceLinesServerSide(
                 currentUser.getId(), lineDrafts, skuMap, Boolean.TRUE.equals(req.getApplyFlashSale()), now);
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -937,7 +901,6 @@ public class OrderService {
                         ? calculateStandardShippingFee(carrierCode, distanceKm, totalWeightGrams, subtotal)
                         : DEFAULT_DELIVERY_SHIPPING_FEE);
 
-        // 3. Áp dụng Voucher (CN 40) & Hạng thẻ / Tiêu điểm VIP Loyalty có OTP >= 50 điểm (CN 43)
         PromotionService.AppliedVoucherResult voucherRes = promotionService.consumeVoucherForOrder(
                 currentUser.getId(), req.getVoucherCode(), subtotal, now);
 
@@ -1048,9 +1011,6 @@ public class OrderService {
         return getOrderDetailInternal(order);
     }
 
-    /**
-     * CN 24 Bước 5-6: Tạo Đơn gốc (Parent Order) và các Đơn con (Sub-orders) độc lập gắn với từng showroom.
-     */
     private OrderDetailDto placeSplitDeliveryOrdersInternal(
             User currentUser,
             PlaceDeliveryOrderRequest req,
@@ -1068,7 +1028,6 @@ public class OrderService {
                     "Không thể lập phương án tách đơn tự động cho giỏ hàng hiện tại.");
         }
 
-        // Khóa dòng Pessimistic Lock trên toàn bộ các kho tham gia theo đúng thứ tự storeId ASC -> skuId ASC chống Deadlock
         List<SplitCartSuggestionGroupDto> orderedGroups = splitGroups.stream()
                 .sorted(Comparator.comparing(SplitCartSuggestionGroupDto::getStoreId))
                 .toList();
@@ -1095,10 +1054,8 @@ public class OrderService {
             lockedInvByStore.put(st.getId(), lockedMap);
         }
 
-        // Định giá toàn bộ các dòng trên Server (Flash Sale + Combo)
         List<PricedLineItem> allPriced = priceLinesServerSide(
                 currentUser.getId(), lineDrafts, skuMap, Boolean.TRUE.equals(req.getApplyFlashSale()), now);
-        // Gom đơn giá chuẩn hóa theo skuId để phân bổ xuống từng Sub-order
         Map<Long, PricedLineItem> pricedTemplateBySku = new LinkedHashMap<>();
         BigDecimal grandSubtotal = BigDecimal.ZERO;
         BigDecimal grandComboSavings = BigDecimal.ZERO;
@@ -1195,7 +1152,6 @@ public class OrderService {
                 .note("Tạo Đơn gốc tự động tách thành " + orderedGroups.size() + " kiện hàng (Sub-orders) đa chi nhánh")
                 .build());
 
-        // Phân bổ tỷ lệ giảm giá chính xác xuống từng Sub-order để SUM(sub.totalAmount) == parent.totalAmount
         BigDecimal allocatedVoucherSoFar = BigDecimal.ZERO;
         BigDecimal allocatedLoyaltySoFar = BigDecimal.ZERO;
         int allocatedPointsSoFar = 0;
@@ -1329,14 +1285,9 @@ public class OrderService {
         return getOrderDetailInternal(parentOrder);
     }
 
-    // =========================================================================
-    // 3. LỊCH SỬ & CHI TIẾT ĐƠN HÀNG KHÁCH HÀNG + HỦY ĐƠN (CN 14, 15, 24, 25)
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<OrderDetailDto> getCustomerOrders(User currentUser, String status, String keyword) {
         storeScopeGuard.requireAuthenticated(currentUser);
-        // Chỉ hiển thị danh sách đơn gốc / đơn độc lập ở cấp cao nhất (các Sub-order nằm gọn bên trong trường subOrders của đơn cha)
         List<Order> topLevelOrders = orderRepository.findByUserIdWithStore(currentUser.getId()).stream()
                 .filter(o -> o.getParentOrderId() == null)
                 .toList();
@@ -1366,7 +1317,6 @@ public class OrderService {
                     "Bạn không có quyền hủy đơn hàng của tài khoản khác.");
         }
 
-        // Nếu khách hủy trên Đơn gốc (Parent Order) của đơn tách đa kho
         if (Boolean.TRUE.equals(order.getIsSplitParent())) {
             List<Order> subs = orderRepository.findByParentOrderIdWithStore(order.getId());
             boolean allCancellable = subs.stream().allMatch(s -> CUSTOMER_CANCELLABLE_STATUSES.contains(s.getOrderStatus()));
@@ -1429,10 +1379,6 @@ public class OrderService {
         return getOrderDetailInternal(order);
     }
 
-    // =========================================================================
-    // 4. QUẢN TRỊ & ĐIỀU PHỐI ĐƠN HÀNG (ADMIN TOÀN CHUỖI & STAFF THEO STORE_ID - CN 16, 25, 29)
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<OrderDetailDto> getManagedOrders(
             User actor,
@@ -1443,7 +1389,6 @@ public class OrderService {
             String keyword
     ) {
         Long effectiveStoreId = storeScopeGuard.resolveEffectiveStoreId(actor, requestedStoreId);
-        // Chỉ hiển thị các đơn hàng thực thi xuất kho (is_split_parent = false) để không trùng lặp với các Sub-orders
         List<Order> orders = orderRepository.findAllByOptionalStoreId(effectiveStoreId).stream()
                 .filter(o -> !Boolean.TRUE.equals(o.getIsSplitParent()))
                 .toList();
@@ -1611,9 +1556,6 @@ public class OrderService {
         return getOrderDetailInternal(order);
     }
 
-    /**
-     * Phục vụ Webhook 3PL (CN 41) đồng bộ sang COMPLETED hoặc DELIVERY_FAILED dưới khóa dòng Pessimistic Lock.
-     */
     @Transactional
     public void transitionOrderFrom3plWebhook(Order lockedOrder, String targetStatus, String note) {
         if (targetStatus.equals(lockedOrder.getOrderStatus())) {
@@ -1679,9 +1621,6 @@ public class OrderService {
         return getOrderDetailInternal(order);
     }
 
-    /**
-     * Phục vụ Background Cronjobs (CN 30): Hủy tự động đơn quá hạn thanh toán 15p hoặc quá hạn giữ hàng Click & Collect 24h.
-     */
     @Transactional
     public boolean cancelExpiredOrderByCronjob(Long orderId, String cronReason) {
         Optional<Order> opt = orderRepository.findByIdForUpdate(orderId);
@@ -1732,10 +1671,6 @@ public class OrderService {
         );
         return true;
     }
-
-    // =========================================================================
-    // 5. KẾ TOÁN (ADMIN) ĐỐI SOÁT VIETQR PAID & XỬ LÝ HOÀN TIỀN REFUNDED / PARTIALLY_REFUNDED
-    // =========================================================================
 
     @Transactional
     public OrderDetailDto confirmBankTransferPayment(User adminUser, Long orderId, ConfirmPaymentRequest req) {
@@ -1992,10 +1927,6 @@ public class OrderService {
         return getOrderDetailInternal(order);
     }
 
-    // =========================================================================
-    // INTERNAL TRANSITION, RELEASE & SPLIT-SYNC HELPERS
-    // =========================================================================
-
     private void applyStateTransitionInternal(
             Order order,
             String target,
@@ -2047,7 +1978,6 @@ public class OrderService {
                     "/my-orders"
             );
         } else if ("DELIVERY_FAILED".equals(target)) {
-            // CN 16, CN 29, CN 41: Vẫn giữ nguyên khóa reserved_quantity và giữ N mã IMEI ở trạng thái SHIPPING_WITH_ORDER chờ hoàn kho
             order.setOrderStatus("DELIVERY_FAILED");
         } else if ("COMPLETED".equals(target)) {
             if (isClickAndCollectPayAtStore(order) && !"PAID".equals(order.getPaymentStatus())) {
@@ -2134,7 +2064,6 @@ public class OrderService {
             }
             orderRepository.save(order);
 
-            // CN 43: Tích điểm 1% & nâng hạng thẻ thành viên + CN 42: Phát hành tự động Hóa đơn điện tử VAT
             int earnedPts = loyaltyService.awardPointsAndRefreshTierOnOrderCompleted(order);
             if (earnedPts > 0) {
                 order.setLoyaltyPointsEarned(earnedPts);
@@ -2191,7 +2120,6 @@ public class OrderService {
         List<OrderItem> items = orderItemRepository.findByOrderIdWithSku(order.getId());
         releaseOrderStockAndSerials(order, items, actorUserId, reasonNote);
 
-        // Hoàn suất Flash Sale & hoàn lượt Voucher/Loyalty (nếu là đơn độc lập; với Sub-order chỉ hoàn Flash Sale của Sub-order)
         promotionService.restorePromotionsOnOrderCancel(order, items);
         if (order.getParentOrderId() == null) {
             loyaltyService.refundRedeemedPointsOnOrderCancel(order);
@@ -2253,7 +2181,6 @@ public class OrderService {
             parent.setOrderStatus("PREPARING");
         }
 
-        // Đồng bộ tổng tiền hoàn trên đơn cha nếu có 1 Sub-order đã được Kế toán hoàn tiền (PARTIALLY_REFUNDED)
         BigDecimal sumRefundedSubs = subs.stream()
                 .map(s -> s.getRefundedAmount() != null ? s.getRefundedAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -2353,7 +2280,6 @@ public class OrderService {
             Long actorUserId
     ) {
         List<OrderItem> savedItems = new ArrayList<>();
-        // Gộp cộng dồn số lượng giữ tồn theo từng SKU trong trường hợp cùng 1 SKU có dòng thường và dòng combo
         Map<Long, Integer> totalReserveBySku = new LinkedHashMap<>();
 
         for (PricedLineItem pl : pricedLines) {
@@ -2437,11 +2363,6 @@ public class OrderService {
                 .build());
     }
 
-    /**
-     * CN 26 Bước 8-9: Xử lý tiền chuyển khoản SePay VietQR về muộn sau khi đơn đã bị Cronjob hủy quá hạn 15 phút:
-     * - Nhánh A: Kho vẫn còn đủ available_quantity -> Khôi phục đơn về PENDING + PAID (BANK_TRANSFER) và khóa giữ lại reserved_quantity.
-     * - Nhánh B: Kho đã hết hàng -> Giữ CANCELLED, chuyển REFUND_PENDING và gửi cảnh báo hoàn tiền khẩn cấp cho Admin.
-     */
     @Transactional
     public boolean tryRecoverCancelledOrderOnLatePayment(
             Order lockedOrder,
@@ -2455,7 +2376,6 @@ public class OrderService {
                         .toList()
                 : List.of(lockedOrder);
 
-        // Khóa Pessimistic Lock trên tồn kho của tất cả chi nhánh liên quan theo thứ tự cố định
         Map<Long, List<OrderItem>> itemsByTargetId = new HashMap<>();
         Map<Long, Map<Long, StoreInventory>> lockedInvByTargetId = new HashMap<>();
         boolean allStockAvailable = true;
@@ -2490,7 +2410,6 @@ public class OrderService {
         }
 
         if (allStockAvailable) {
-            // NHÁNH A (CN 26 Bước 8): Kho vẫn còn đủ available_quantity -> Khôi phục đơn về PENDING, cập nhật PAID & khóa giữ lại reserved_quantity!
             for (Order target : fulfillmentTargets) {
                 Order lockedTarget = target.getId().equals(lockedOrder.getId())
                         ? lockedOrder
@@ -2565,7 +2484,6 @@ public class OrderService {
             return true;
         }
 
-        // NHÁNH B (CN 26 Bước 9): Kho đã hết hàng -> Giữ nguyên CANCELLED, chuyển REFUND_PENDING & cảnh báo khẩn cấp cho Admin (Kế toán)!
         lockedOrder.setPaymentStatus("REFUND_PENDING");
         lockedOrder.setPaidAt(now);
         orderRepository.save(lockedOrder);

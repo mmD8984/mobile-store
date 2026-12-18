@@ -110,7 +110,6 @@ export interface GoodsReceiptRecord {
 }
 
 export const posAndInventoryService = {
-  // --- CN 19: Mobile POS ---
   async getPosCatalog(storeId?: number, keyword?: string): Promise<PosCatalogSku[]> {
     const params: Record<string, string | number> = {};
     if (storeId !== undefined) params.storeId = storeId;
@@ -172,7 +171,6 @@ export const posAndInventoryService = {
     return res.data.data;
   },
 
-  // --- CN 20: 2-Layer Store Inventory & Ledger ---
   async getStocks(params?: {
     storeId?: number;
     categorySlug?: string;
@@ -233,7 +231,6 @@ export const posAndInventoryService = {
     return res.data.data;
   },
 
-  // --- CN 37: Suppliers & Goods Receipts (Barcode + Excel) ---
   async getSuppliers(): Promise<SupplierItem[]> {
     const res = await apiClient.get<ApiResponse<SupplierItem[]>>('/suppliers');
     return res.data.data ?? [];

@@ -54,8 +54,6 @@ public class LoyaltyController {
         ));
     }
 
-    // --- ADMIN LOYALTY TIERS & SYSTEM CONFIGS ---
-
     @GetMapping("/api/v1/admin/loyalty/tiers")
     public ResponseEntity<ApiResponse<List<LoyaltyTier>>> getAllTiersAdmin(
             @AuthenticationPrincipal User admin

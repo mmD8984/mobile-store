@@ -23,17 +23,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 38: Luân chuyển Kho Liên Chi nhánh (Stock Transfer Order).
- * Quy trình chuẩn:
- * 1. Tạo lệnh điều chuyển (PENDING): Showroom xuất A -> Showroom nhận B.
- * 2. Showroom A xác nhận giữ điều chuyển (TRANSFER_HOLD): Khóa dòng Pessimistic Lock,
- *    tăng đồng thời reserved_quantity (+N) và transfer_hold_quantity (+N) tại Showroom A.
- * 3. Nhân viên Showroom A quét đủ N mã IMEI xuất kho -> chuyển lệnh sang IN_TRANSIT (cả N mã IMEI mang trạng thái IN_TRANSIT).
- * 4. Nhân viên Showroom B quét đối soát đủ 100% N mã IMEI thực nhận -> chuyển lệnh sang COMPLETED:
- *    trừ quantity (-N), giảm reserved_quantity (-N) & transfer_hold_quantity (-N) tại Showroom A;
- *    tăng quantity (+N) tại Showroom B; đổi current_store_id của cả N mã IMEI sang Showroom B ở trạng thái IN_STOCK.
- */
 @Service
 @RequiredArgsConstructor
 public class StockTransferService {
@@ -231,10 +220,6 @@ public class StockTransferService {
         return mapTransferToDto(transfer);
     }
 
-    /**
-     * CN 38 Bước 2: Showroom A tiếp nhận lệnh -> Khóa số lượng sang TRANSFER_HOLD
-     * (tăng reserved_quantity +N và transfer_hold_quantity +N dưới Pessimistic Lock).
-     */
     @Transactional
     public StockTransferDto holdStockAtSourceStore(User actor, Long transferId) {
         StockTransfer t = stockTransferRepository.findByIdForUpdate(transferId)
@@ -295,9 +280,6 @@ public class StockTransferService {
         return mapTransferToDto(t);
     }
 
-    /**
-     * CN 38 Bước 3: Quét mã IMEI xuất đi tại Showroom A (chuyển IMEI sang IN_TRANSIT).
-     */
     @Transactional
     public StockTransferDto scanOutSerialAtSourceStore(
             User actor,
@@ -366,9 +348,6 @@ public class StockTransferService {
         return mapTransferToDto(t);
     }
 
-    /**
-     * CN 38 Bước 3-4: Xác nhận xuất kho vận chuyển sang Showroom B (IN_TRANSIT).
-     */
     @Transactional
     public StockTransferDto dispatchTransferFromSourceStore(User actor, Long transferId) {
         StockTransfer t = stockTransferRepository.findByIdForUpdate(transferId)
@@ -408,9 +387,6 @@ public class StockTransferService {
         return mapTransferToDto(t);
     }
 
-    /**
-     * CN 38 Bước 5-6: Showroom B đối soát đủ 100% N mã IMEI thực nhận -> Hoàn tất điều chuyển (COMPLETED).
-     */
     @Transactional
     public StockTransferDto receiveAndCompleteAtDestinationStore(
             User actor,
@@ -453,7 +429,6 @@ public class StockTransferService {
         }
 
         Instant now = Instant.now();
-        // Khóa tồn kho 2 chi nhánh theo thứ tự storeId ASC chống Deadlock
         List<Long> sortedSkuIds = items.stream().map(i -> i.getSku().getId()).sorted().toList();
         Long firstStoreId = Math.min(t.getFromStore().getId(), t.getToStore().getId());
         Long secondStoreId = Math.max(t.getFromStore().getId(), t.getToStore().getId());
@@ -532,7 +507,6 @@ public class StockTransferService {
             stockTransferItemRepository.save(item);
         }
 
-        // Cập nhật toàn bộ N mã IMEI về trạng thái IN_STOCK tại Showroom nhận (B)
         if (!outboundSerials.isEmpty()) {
             List<ProductSerial> lockedSerials = productSerialRepository.findBySerialNumberInForUpdate(expectedImeis);
             for (ProductSerial ps : lockedSerials) {

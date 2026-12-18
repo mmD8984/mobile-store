@@ -34,7 +34,6 @@ class CatalogSqlAndPhase2FilterTests {
     @Test
     @DisplayName("Mục 2.4 & CN21: Phân trang SQL chính xác + Lọc động JSONB GIN (spec_ram, spec_5g, spec_magsafe)")
     void sqlPaginationAndDynamicJsonbFilters_workAccurately() throws Exception {
-        // 1. Phân trang trang 1, size 16 trên toàn bộ 100 sản phẩm
         mockMvc.perform(get("/api/v1/products/paged")
                         .param("page", "1")
                         .param("size", "16"))
@@ -43,7 +42,6 @@ class CatalogSqlAndPhase2FilterTests {
                 .andExpect(jsonPath("$.data.items", hasSize(16)))
                 .andExpect(jsonPath("$.data.totalPages", greaterThanOrEqualTo(7)));
 
-        // 2. Lọc thông số JSONB: Điện thoại có RAM 12GB + Hỗ trợ 5G + Tần số quét 120Hz
         mockMvc.perform(get("/api/v1/products/paged")
                         .param("productType", "PHONE")
                         .param("spec_ram", "12GB")
@@ -54,7 +52,6 @@ class CatalogSqlAndPhase2FilterTests {
                 .andExpect(jsonPath("$.data.totalElements", greaterThan(5)))
                 .andExpect(jsonPath("$.data.items[*].productType", everyItem(is("PHONE"))));
 
-        // 3. Lọc phụ kiện hỗ trợ MagSafe + tìm không dấu tiếng Việt (unaccent)
         mockMvc.perform(get("/api/v1/products/paged")
                         .param("keyword", "op lung")
                         .param("spec_magsafe", "true"))
@@ -65,19 +62,16 @@ class CatalogSqlAndPhase2FilterTests {
     @Test
     @DisplayName("CN22 & CN23: Lọc phụ kiện theo dòng máy tương thích + Lấy danh sách Combo mua kèm trợ giá")
     void deviceCompatibilityAndCrossSellCombos_workAccurately() throws Exception {
-        // Danh sách dòng máy
         mockMvc.perform(get("/api/v1/device-models").param("brandSlug", "apple"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", not(empty())));
 
-        // Lọc phụ kiện tương thích với iPhone 16 Pro Max
         mockMvc.perform(get("/api/v1/products/paged")
                         .param("deviceModelSlug", "model-iphone-16-pro-max"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements", greaterThanOrEqualTo(2)))
                 .andExpect(jsonPath("$.data.items[*].compatibleDeviceNames", everyItem(hasItem("iPhone 16 Pro Max"))));
 
-        // Combo mua kèm trợ giá cho sản phẩm #1 (iPhone 16 Pro Max)
         mockMvc.perform(get("/api/v1/products/1/cross-sell-combos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", not(empty())))

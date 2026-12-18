@@ -18,10 +18,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 10, CN 23 & CN 40: Quản lý Giỏ hàng Bền vững theo Tài khoản,
- * đồng bộ giá Giờ vàng Flash Sale và Gợi ý Mua kèm Trợ giá Phụ kiện (Cross-selling Combo).
- */
 @Service
 @RequiredArgsConstructor
 public class CartService {
@@ -137,9 +133,6 @@ public class CartService {
         return buildCartDto(cart);
     }
 
-    /**
-     * CN 23 Bước 5-6: Thêm đồng thời máy chính và các phụ kiện mua kèm trợ giá vào giỏ hàng.
-     */
     @Transactional
     public CartDto addComboBundle(User currentUser, AddComboBundleRequest req) {
         storeScopeGuard.requireAuthenticated(currentUser);
@@ -401,7 +394,6 @@ public class CartService {
                 : crossSellComboRepository.findByIdInWithCompanion(comboIds).stream()
                         .collect(Collectors.toMap(CrossSellCombo::getId, c -> c));
 
-        // Tập hợp các sản phẩm chính đang được tích chọn trong giỏ (phục vụ kiểm tra điều kiện trợ giá Combo CN 23)
         Set<Long> selectedProductIds = rows.stream()
                 .filter(ci -> Boolean.TRUE.equals(ci.getIsSelected())
                         && Boolean.TRUE.equals(ci.getSku().getIsActive())

@@ -22,14 +22,6 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.*;
 
-/**
- * CN 43: Tích điểm Thành viên & Hạng Thẻ VIP Loyalty.
- * - Quy đổi cố định: 1 điểm = 1.000 VNĐ (LOYALTY_POINT_VALUE_VND).
- * - Tích điểm mặc định: 1% giá trị thanh toán thực tế khi đơn COMPLETED & PAID.
- * - Mốc hạng thẻ mặc định: Chuẩn (<10tr), Bạc (>=10tr), Vàng (>=30tr), Kim Cương (>=50tr).
- * - Bảo mật tiêu điểm: Khi dùng từ >= 50 điểm (50.000đ) trở lên, bắt buộc gửi và xác thực
- *   mã OTP 6 chữ số (gửi SMS cho tài khoản SĐT hoặc Email cho tài khoản Google).
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -81,7 +73,6 @@ public class LoyaltyService {
         @Min(value = 1, message = "Số điểm cần tiêu phải lớn hơn 0")
         private int pointsToRedeem;
 
-        // Cho phép nhân viên POS yêu cầu gửi OTP tới khách hàng thành viên tại quầy
         private Long targetCustomerId;
     }
 
@@ -107,10 +98,6 @@ public class LoyaltyService {
     }
 
     public record RedeemResult(int redeemedPoints, BigDecimal discountAmount, boolean otpVerified) {}
-
-    // =========================================================================
-    // CUSTOMER & POS LOYALTY QUERIES + OTP SENDING
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public LoyaltySummaryDto getMyLoyaltySummary(User currentUser) {
@@ -245,7 +232,6 @@ public class LoyaltyService {
         result.put("channel", channel);
         result.put("maskedDestination", maskedTarget);
         result.put("expiresInSeconds", otpExpiryMinutes * 60);
-        // CHỈ hiển thị mã thử nghiệm trong môi trường DEV/TEST khi bật sandbox và không gửi qua TWILIO_VERIFY/SMTP
         if (!OtpProviderUtils.isProdProfile(environment)
                 && Boolean.parseBoolean(environment.getProperty("app.sandbox-enabled", "true"))
                 && !externalOrRealDelivery) {
@@ -253,10 +239,6 @@ public class LoyaltyService {
         }
         return result;
     }
-
-    // =========================================================================
-    // TRANSACTIONAL ORDER & POS HOOKS (PESSIMISTIC LOCK)
-    // =========================================================================
 
     @Transactional(readOnly = true)
     public BigDecimal calculateTierDiscountAmount(User user, BigDecimal baseSubtotal) {
@@ -273,10 +255,6 @@ public class LoyaltyService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
-    /**
-     * CN 43 Bước 5-6: Trừ điểm thưởng dưới khóa dòng Pessimistic Lock trên User.
-     * Bắt buộc xác thực OTP 6 chữ số nếu số điểm tiêu >= LOYALTY_OTP_THRESHOLD_POINTS (mặc định 50 điểm = 50.000đ).
-     */
     @Transactional(noRollbackFor = AppException.class)
     public RedeemResult redeemPointsForOrder(
             Long userId,
@@ -343,9 +321,6 @@ public class LoyaltyService {
                 .build());
     }
 
-    /**
-     * Hoàn trả lại điểm đã trừ nếu đơn hàng bị hủy (Idempotent chống hoàn điểm 2 lần).
-     */
     @Transactional
     public void refundRedeemedPointsOnOrderCancel(Order cancelledOrder) {
         if (cancelledOrder.getUserId() == null
@@ -376,10 +351,6 @@ public class LoyaltyService {
                 .build());
     }
 
-    /**
-     * CN 43 Bước 2-3: Cộng điểm thưởng (mặc định 1% hoặc theo hạng thẻ) & tự động xét nâng hạng thẻ VIP
-     * khi đơn hàng đạt COMPLETED & PAID (Idempotent: chỉ cộng đúng 1 lần trên mỗi order_id, bỏ qua Split Parent).
-     */
     @Transactional
     public int awardPointsAndRefreshTierOnOrderCompleted(Order completedOrder) {
         if (completedOrder.getUserId() == null || Boolean.TRUE.equals(completedOrder.getIsSplitParent())) {
@@ -399,7 +370,6 @@ public class LoyaltyService {
                 .subtract(completedOrder.getRefundedAmount() != null ? completedOrder.getRefundedAmount() : BigDecimal.ZERO)
                 .max(BigDecimal.ZERO);
 
-        // Cập nhật tổng chi tiêu & nâng hạng thẻ thành viên
         lockedUser.setCompletedOrdersCount(lockedUser.getCompletedOrdersCount() + 1);
         lockedUser.setLifetimeSpend(lockedUser.getLifetimeSpend().add(netPaid));
         lockedUser.setAnnualSpend(lockedUser.getAnnualSpend().add(netPaid));
@@ -441,9 +411,6 @@ public class LoyaltyService {
         return earnedPoints;
     }
 
-    /**
-     * Thu hồi tương ứng điểm đã cộng & giảm tổng chi tiêu khi hoàn tiền một phần / toàn phần sau COMPLETED (RMA - CN 39).
-     */
     @Transactional
     public void revokeProportionalEarnedPointsOnCompletedOrderRefund(Order order, BigDecimal newlyRefundedDelta) {
         if (order.getUserId() == null || newlyRefundedDelta == null || newlyRefundedDelta.compareTo(BigDecimal.ZERO) <= 0) {
@@ -485,10 +452,6 @@ public class LoyaltyService {
         userRepository.save(lockedUser);
     }
 
-    // =========================================================================
-    // ADMIN MANAGEMENT (CN 43)
-    // =========================================================================
-
     @Transactional(readOnly = true)
     public List<LoyaltyTier> getAllTiersAdmin(User admin) {
         storeScopeGuard.requireAdmin(admin);
@@ -510,10 +473,6 @@ public class LoyaltyService {
         }
         return loyaltyTierRepository.save(tier);
     }
-
-    // =========================================================================
-    // INTERNAL HELPERS
-    // =========================================================================
 
     private void verifyRedeemOtpInternal(User user, String otpCode) {
         Instant now = Instant.now();

@@ -96,7 +96,6 @@ export const AdminSettingsPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Loyalty Tiers */}
       <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">
         <h3 className="m-0 text-subsection font-bold text-fg flex items-center gap-2">
           <Award className="w-4 h-4 text-warning" />
@@ -133,7 +132,6 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* System Runtime Configs */}
       <div className="rounded-3xl border border-line bg-container overflow-hidden shadow-sm">
         <div className="px-5 py-3.5 border-b border-line font-bold text-fg">
           Tham số vận hành hệ thống

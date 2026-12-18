@@ -9,10 +9,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/**
- * Chiến lược gửi OTP dùng cho môi trường DEV/TEST (in mã OTP ra Console log).
- * Chặn tuyệt đối không cho phép chạy trên môi trường Production.
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j

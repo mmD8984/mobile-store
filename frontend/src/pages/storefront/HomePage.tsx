@@ -101,7 +101,6 @@ export const HomePage: React.FC = () => {
   const [debouncedKeyword, setDebouncedKeyword] = useState(initialKeyword);
   const [currentPage, setCurrentPage] = useState(initialPage);
 
-  // Kết quả phân trang trực tiếp từ PostgreSQL (/api/v1/products/paged)
   const [pagedProducts, setPagedProducts] = useState<Product[]>([]);
   const [totalFilteredElements, setTotalFilteredElements] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -127,7 +126,6 @@ export const HomePage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [keyword]);
 
-  // Đồng bộ khi người dùng nhấp từ Header Navigation hoặc SearchBar
   const urlTypeParam = (searchParams.get('type') as ProductType | 'ALL') || 'ALL';
   const urlCatParam = searchParams.get('cat') || 'ALL';
   const urlQParam = searchParams.get('q') || '';
@@ -141,6 +139,9 @@ export const HomePage: React.FC = () => {
     setKeyword(urlQParam);
     setSelectedDeviceModelSlug(urlDeviceParam);
   }, [urlTypeParam, urlCatParam, urlQParam, urlDeviceParam]);
+
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
 
   useEffect(() => {
     const next = new URLSearchParams();
@@ -162,10 +163,9 @@ export const HomePage: React.FC = () => {
     }
     if (currentPage > 1) next.set('page', String(currentPage));
 
-    if (next.toString() !== searchParams.toString()) {
+    if (next.toString() !== searchParamsRef.current.toString()) {
       setSearchParams(next, { replace: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     selectedType,
     selectedCategorySlug,
@@ -179,6 +179,7 @@ export const HomePage: React.FC = () => {
     customMinPrice,
     customMaxPrice,
     currentPage,
+    setSearchParams,
   ]);
 
   useEffect(() => {
@@ -187,7 +188,6 @@ export const HomePage: React.FC = () => {
       .then(setNearestStores);
   }, [latitude, longitude]);
 
-  // Xác định template thông số kỹ thuật động từ danh mục đang chọn (CN 21)
   const activeSpecTemplate = useMemo<SpecFilterTemplateField[]>(() => {
     if (selectedCategorySlug !== 'ALL') {
       const cat = categories.find((c) => c.slug === selectedCategorySlug);
@@ -212,7 +212,6 @@ export const HomePage: React.FC = () => {
     return [];
   }, [categories, selectedCategorySlug, selectedType]);
 
-  // Tính toán khoảng giá gửi xuống SQL
   const resolvedPriceBounds = useMemo(() => {
     if (priceRange === 'UNDER_5M') return { minPrice: undefined, maxPrice: 4999999 };
     if (priceRange === 'FROM_5M_TO_10M') return { minPrice: 5000000, maxPrice: 10000000 };
@@ -229,7 +228,6 @@ export const HomePage: React.FC = () => {
     return { minPrice: undefined, maxPrice: undefined };
   }, [priceRange, customMinPrice, customMaxPrice]);
 
-  // Truy vấn danh sách sản phẩm phân trang trực tiếp dưới PostgreSQL (Mục 2.4 + CN 21 + CN 22)
   useEffect(() => {
     let cancelled = false;
     setIsFetchingPage(true);
@@ -427,7 +425,6 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* Hero Banner & Quick Category Navigation */}
       {!hasActiveFilters && (
         <HeroShowcaseSection
           allProducts={allProducts}
@@ -451,10 +448,8 @@ export const HomePage: React.FC = () => {
         />
       )}
 
-      {/* Chiến dịch Giờ vàng Flash Sale trực tiếp từ hệ thống (CN 40) */}
       {!hasActiveFilters && <FlashSaleBannerSection />}
 
-      {/* Curated Highlights when browsing landing page */}
       {!hasActiveFilters && topDeals.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-center justify-between">
@@ -533,7 +528,6 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Full Filterable Catalog powered by PostgreSQL */}
       <section ref={catalogSectionRef} className="space-y-5 scroll-mt-24">
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-title font-bold text-fg">

@@ -77,7 +77,6 @@ class TurnstileInvisibleOtpTests {
     void shouldVerifyTurnstileOnInitialSendAndResendOtp() throws Exception {
         String phone = "0939778899";
 
-        // 1. Token Turnstile lỗi phải bị chặn trước khi sinh OTP
         mockMvc.perform(post("/api/v1/auth/send-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -91,7 +90,6 @@ class TurnstileInvisibleOtpTests {
         assertThat(otpRequestRepository.findTopByPhoneNumberAndPurposeOrderByCreatedAtDesc(phone, OtpPurpose.LOGIN))
                 .isEmpty();
 
-        // 2. Gửi OTP lần đầu thành công với token Turnstile Invisible hợp lệ
         mockMvc.perform(post("/api/v1/auth/send-otp")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -106,7 +104,6 @@ class TurnstileInvisibleOtpTests {
                 .orElseThrow();
         assertThat(firstOtp.getTurnstileVerified()).isTrue();
 
-        // 3. Mô phỏng đã qua 65 giây -> Gửi lại mã OTP với token Turnstile mới phải thành công
         jdbcTemplate.update(
                 "UPDATE otp_requests SET created_at = NOW() - INTERVAL '65 seconds' WHERE id = ?",
                 firstOtp.getId()

@@ -1,6 +1,5 @@
 package com.mobileshop.backend.service;
 
-import com.google.api.client.auth.openidconnect.IdToken;
 import com.google.api.client.auth.openidconnect.IdTokenVerifier;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
@@ -9,7 +8,6 @@ import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.json.webtoken.JsonWebSignature;
 import com.mobileshop.backend.controller.AuthController;
 import com.mobileshop.backend.dto.request.GoogleLoginRequest;
-import com.mobileshop.backend.dto.request.SendOtpRequest;
 import com.mobileshop.backend.dto.request.VerifyOtpRequest;
 import com.mobileshop.backend.dto.response.AuthResponse;
 import com.mobileshop.backend.entity.*;
@@ -389,7 +387,6 @@ class AuthServiceGoogleLoginTests {
         assertEquals(350, res.getUser().getLoyaltyPoints());
         assertEquals("GOOGLE", res.getUser().getAccountType());
 
-        // Kiểm tra getCurrentUserInfo (/api/v1/auth/me khi nhấn F5) trả về đúng hồ sơ
         AuthResponse.UserInfo meInfo = authService.getCurrentUserInfo(existingUser);
         assertEquals("Trần Văn Hà", meInfo.getFullName());
         assertEquals("https://lh3.googleusercontent.com/a/ha-avatar", meInfo.getAvatarUrl());
@@ -432,13 +429,11 @@ class AuthServiceGoogleLoginTests {
         when(userRepository.findByGoogleSub("real-google-sub-888")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("existing@gmail.com")).thenReturn(Optional.of(existingDevOrPhoneUser));
 
-        // Chưa xác minh quyền sở -> Từ chối 409 CONFLICT
         AppException conflictEx = assertThrows(AppException.class,
                 () -> authService.googleLogin(new GoogleLoginRequest(validToken)));
         assertEquals(HttpStatus.CONFLICT, conflictEx.getStatus());
         verify(userRepository, never()).save(any());
 
-        // Sau khi người dùng xác minh quyền sở hữu tài khoản (đã đăng nhập vào tài khoản hiện có) -> Liên kết thành công & bảo toàn đơn hàng/điểm thưởng
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
                         existingDevOrPhoneUser,
@@ -465,7 +460,6 @@ class AuthServiceGoogleLoginTests {
                 () -> authService.googleLogin(new GoogleLoginRequest("eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.sig")));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, googleDisabledEx.getStatus());
 
-        // Đăng nhập bằng số điện thoại OTP vẫn hoạt động bình thường
         String phone = "0988777666";
         String rawOtp = "123456";
         OtpRequest otpRecord = OtpRequest.builder()
@@ -549,14 +543,12 @@ class AuthServiceGoogleLoginTests {
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
-        // Gửi email thuần vào POST /api/v1/auth/google -> 401
         mockMvc.perform(post("/api/v1/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"idToken\":\"nguyenvanb.google@gmail.com\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
 
-        // Gửi Google ID Token hợp lệ vào POST /api/v1/auth/google -> 200 kèm đầy đủ hồ sơ
         Instant now = Instant.now();
         String validToken = buildSignedGoogleIdToken(
                 trustedGoogleKeyPair,

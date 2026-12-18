@@ -149,7 +149,6 @@ export const RmaWorkspace: React.FC<RmaWorkspaceProps> = ({
         </p>
       </div>
 
-      {/* Tra cứu IMEI máy lỗi */}
       <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">
         <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-3">
           {isAdminMode && (
@@ -327,7 +326,6 @@ export const RmaWorkspace: React.FC<RmaWorkspaceProps> = ({
         )}
       </div>
 
-      {/* Danh sách biên bản RMA */}
       {loadingList ? (
         <LoadingState message="Đang tải lịch sử đổi trả bảo hành..." rows={2} />
       ) : (

@@ -1,7 +1,3 @@
-/**
- * Công thức Haversine tính khoảng cách đường chim bay (km) giữa vị trí người dùng và tọa độ cửa hàng.
- * Đồng bộ 100% với hàm SQL fn_calculate_distance_km(lat1, lon1, lat2, lon2) trong PostgreSQL mobile_store_db.
- */
 export function calculateHaversineDistanceKm(
   lat1: number,
   lon1: number,
@@ -25,9 +21,6 @@ export function calculateHaversineDistanceKm(
   return Number((EARTH_RADIUS_KM * c).toFixed(2));
 }
 
-/**
- * Tạo đường dẫn chỉ đường trực tiếp trên Google Maps từ vị trí hiện tại của người dùng đến cửa hàng
- */
 export function buildGoogleMapsDirectionsUrl(
   userLat: number,
   userLng: number,

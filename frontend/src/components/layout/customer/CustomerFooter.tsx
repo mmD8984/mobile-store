@@ -5,7 +5,6 @@ import { PhoneCall, ShieldCheck, Smartphone, Truck, MapPin } from 'lucide-react'
 export const CustomerFooter: React.FC = () => {
   return (
     <footer className="border-t border-line bg-container mt-14 pb-20 md:pb-0">
-      {/* Trust commitments */}
       <div className="border-b border-line bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="flex items-center gap-3">
@@ -52,7 +51,6 @@ export const CustomerFooter: React.FC = () => {
         </div>
       </div>
 
-      {/* Main footer links */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-caption">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2.5">

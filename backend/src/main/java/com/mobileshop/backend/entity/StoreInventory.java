@@ -45,11 +45,6 @@ public class StoreInventory {
     @Column(name = "available_quantity", insertable = false, updatable = false)
     private Integer availableQuantity;
 
-    /**
-     * Trả về tồn kho khả dụng theo thời gian thực ngay trong cùng giao dịch Hibernate
-     * (đồng bộ công thức GENERATED ALWAYS AS (quantity - reserved_quantity) STORED của PostgreSQL,
-     * trong đó transfer_hold_quantity là phần con nằm trong reserved_quantity).
-     */
     public Integer getAvailableQuantity() {
         int q = this.quantity != null ? this.quantity : 0;
         int r = this.reservedQuantity != null ? this.reservedQuantity : 0;

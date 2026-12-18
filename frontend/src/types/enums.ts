@@ -1,7 +1,3 @@
-/**
- * Các kiểu liệt kê (Enumerations) đồng bộ 100% với PostgreSQL (mobile_store_db) & Spring Boot Backend
- */
-
 export type RoleType = 'CUSTOMER' | 'STAFF' | 'ADMIN';
 
 export type UserStatus = 'ACTIVE' | 'LOCKED' | 'INACTIVE';

@@ -19,10 +19,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * CN 02: Quản lý Hồ sơ Cá nhân (khóa cố định định danh gốc SĐT/Google, không liên kết chéo)
- * và Sổ Địa chỉ Nhận hàng (chặn xóa địa chỉ mặc định duy nhất).
- */
 @Service
 @RequiredArgsConstructor
 public class UserProfileService {
@@ -44,7 +40,6 @@ public class UserProfileService {
         @Size(max = 500, message = "Đường dẫn ảnh đại diện tối đa 500 ký tự")
         private String avatarUrl;
 
-        // Các trường bẫy kiểm tra: nếu client cố tình gửi để sửa định danh gốc sẽ bị chặn theo CN 02 Bước 3
         private String phoneNumber;
         private String email;
     }
@@ -140,7 +135,6 @@ public class UserProfileService {
         boolean isGoogleAccount = user.getGoogleSub() != null && !user.getGoogleSub().isBlank()
                 || (user.getEmail() != null && user.getPhoneNumber() == null);
 
-        // CN 02 Bước 3: Khóa cố định định danh gốc & chặn tuyệt đối liên kết chéo SĐT <-> Google
         if (isGoogleAccount) {
             if (req.getPhoneNumber() != null && !req.getPhoneNumber().isBlank()) {
                 throw new AppException(HttpStatus.BAD_REQUEST, "CROSS_CHANNEL_FORBIDDEN",
@@ -239,7 +233,6 @@ public class UserProfileService {
 
         if (Boolean.TRUE.equals(req.getIsDefault()) && !Boolean.TRUE.equals(address.getIsDefault())) {
             userAddressRepository.clearDefaultForUser(currentUser.getId());
-            // Tải lại entity sau khi clearAutomatically
             address = userAddressRepository.findByIdAndUserId(addressId, currentUser.getId())
                     .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy địa chỉ."));
             address.setIsDefault(true);
@@ -295,7 +288,6 @@ public class UserProfileService {
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "ADDRESS_NOT_FOUND",
                         "Không tìm thấy địa chỉ nhận hàng trong sổ địa chỉ của bạn."));
 
-        // CN 02 Bước 6: Không cho phép xóa địa chỉ mặc định duy nhất (hoặc địa chỉ đang là mặc định)
         if (Boolean.TRUE.equals(target.getIsDefault())) {
             long totalAddresses = userAddressRepository.countByUserId(currentUser.getId());
             if (totalAddresses <= 1) {

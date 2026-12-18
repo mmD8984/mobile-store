@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,17 +32,6 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Kiểm thử tích hợp toàn diện cho Phương thức 4: "Thanh toán khi đến nhận tại cửa hàng" (Tiền mặt hoặc SePay VietQR)
- * Bao phủ đầy đủ 7 tình huống kiểm thử bắt buộc:
- * 1. Khách mở lại đơn (cả đơn mới & đơn tạo trước bản cập nhật) từ danh sách + chi tiết đơn -> có đủ VietQR; phân biệt pickupCode vs transferContent.
- * 2. Khách, Staff và Admin mở cùng một đơn nhận QR khớp hoàn toàn; 2 đơn cùng số tiền đối chiếu chuẩn theo mã đơn.
- * 3. Khách đóng/mở lại QR rồi trả tiền mặt; Staff/Admin xác nhận thu tiền mặt -> PAID + CASH; chặn khách/nhân viên khác kho (403); chặn bàn giao máy khi còn UNPAID (409).
- * 4. Khách quét QR chuyển đúng tiền -> Webhook tự động PAID + BANK_TRANSFER kể cả khi không mở QR, giữ nguyên orderStatus (PENDING / READY_FOR_PICKUP).
- * 5. Webhook lặp lại & nhân viên bấm xác nhận tiền mặt 2 lần + chuyển khoản sau khi đã trả tiền mặt -> không ghi nhận trùng.
- * 6. Sai số tiền, sai tài khoản nhận, sai/thiếu mã đơn, đơn hủy, đơn hết hạn giữ hàng 24h -> lưu sepay_webhook_events, không mở lại đơn / không đánh dấu PAID nhầm.
- * 7. Kiểm tra hồi quy: Phương thức 1 (VIETQR), COD giao tận nơi (DELIVERY + COD) giữ nguyên hành vi; từ chối 400 đối với cổng cũ đã gỡ bỏ (VNPAY/MOMO/ZALOPAY/CARD).
- */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -73,9 +61,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
 
     @Autowired
     private OrderStatusHistoryRepository orderStatusHistoryRepository;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private JwtService jwtService;
@@ -121,7 +106,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
     void scenario1And2_newAndLegacyOrdersExposeIdenticalQrAndReconcileStrictlyByOrderCode() throws Exception {
         ProductSku sku = findInStockAccessoryAtStore1();
 
-        // Tạo 2 đơn Phương thức 4 liên tiếp có cùng số tiền
         JsonNode order1 = createClickCollectMethod4Order(sku.getId());
         JsonNode order2 = createClickCollectMethod4Order(sku.getId());
 
@@ -136,14 +120,12 @@ class ClickCollectMethod4PaymentIntegrationTests {
         assertThat(order1.path("vietqrEligible").asBoolean()).isTrue();
         assertThat(pickupCode1).startsWith("CC-");
 
-        // Giả lập order2 là đơn tạo TRƯỚC bản cập nhật (payment_transactions có vietqr_string = NULL, bank_account_no = NULL, transfer_content = NULL)
         PaymentTransaction legacyTx = paymentTransactionRepository.findTopByOrderIdOrderByCreatedAtDescIdDesc(orderId2).orElseThrow();
         legacyTx.setVietqrString(null);
         legacyTx.setBankAccountNo(null);
         legacyTx.setTransferContent(null);
         paymentTransactionRepository.saveAndFlush(legacyTx);
 
-        // Kiểm tra cả danh sách lẫn chi tiết đơn của khách hàng đều trả về đủ QR & phân biệt pickupCode vs transferContent
         mockMvc.perform(get("/api/v1/orders/my-orders")
                         .header("Authorization", customerBearer))
                 .andExpect(status().isOk())
@@ -172,7 +154,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         JsonNode staffPi = objectMapper.readTree(staffDetailRes.getResponse().getContentAsString()).path("data").path("paymentInfo");
         JsonNode adminPi = objectMapper.readTree(adminDetailRes.getResponse().getContentAsString()).path("data").path("paymentInfo");
 
-        // QR từ Khách, Nhân viên và Admin phải khớp 100% từng trường thông tin
         assertThat(staffPi.path("bankId").asText()).isEqualTo(custPi.path("bankId").asText());
         assertThat(staffPi.path("bankAccountNo").asText()).isEqualTo(custPi.path("bankAccountNo").asText());
         assertThat(staffPi.path("transferContent").asText()).isEqualTo(orderCode1);
@@ -180,7 +161,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         assertThat(adminPi.path("vietqrImageUrl").asText()).isEqualTo(custPi.path("vietqrImageUrl").asText());
         assertThat(custPi.path("transferContent").asText()).isNotEqualTo(pickupCode1);
 
-        // Chuyển khoản cho đơn 2 (cùng số tiền với đơn 1) -> chỉ đơn 2 được chuyển PAID, đơn 1 giữ nguyên UNPAID!
         long amountVnd = new BigDecimal(order2.path("totalAmount").asText()).setScale(0, RoundingMode.HALF_UP).longValue();
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
@@ -210,7 +190,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         long orderId = order.path("id").asLong();
         String origExpires = order.path("pickupHoldExpiresAt").asText();
 
-        // Mở/đóng/mở lại QR nhiều lần (GET) không làm đổi phương thức, hạn giữ hàng hay trạng thái
         for (int i = 0; i < 3; i++) {
             mockMvc.perform(get("/api/v1/orders/my-orders/" + orderId)
                             .header("Authorization", customerBearer))
@@ -220,7 +199,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                     .andExpect(jsonPath("$.data.pickupHoldExpiresAt").value(origExpires));
         }
 
-        // Chuyển đơn tới PREPARING -> READY_FOR_PICKUP
         mockMvc.perform(patch("/api/v1/orders/manage/" + orderId + "/status")
                         .header("Authorization", staff1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -233,7 +211,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                         .content(objectMapper.writeValueAsString(jsonMap("nextStatus", "READY_FOR_PICKUP"))))
                 .andExpect(status().isOk());
 
-        // Chặn bàn giao hoàn tất (COMPLETED) khi đơn Phương thức 4 vẫn đang UNPAID
         mockMvc.perform(patch("/api/v1/orders/manage/" + orderId + "/status")
                         .header("Authorization", staff1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -241,14 +218,12 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PAYMENT_REQUIRED_BEFORE_PICKUP_HANDOVER"));
 
-        // Khách hàng tự gọi API xác nhận thu tiền mặt -> bị chặn 403 FORBIDDEN ở tầng máy chủ
         mockMvc.perform(post("/api/v1/orders/manage/" + orderId + "/confirm-cash-payment")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden());
 
-        // Nhân viên khác chi nhánh bị chặn 403 STORE_SCOPE_VIOLATION (nếu có chi nhánh 2 khác chi nhánh 1)
         if (!staffStore1.getStoreId().equals(staffStore2.getStoreId())) {
             mockMvc.perform(post("/api/v1/orders/manage/" + orderId + "/confirm-cash-payment")
                             .header("Authorization", staff2Bearer)
@@ -258,7 +233,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                     .andExpect(jsonPath("$.code").value("STORE_SCOPE_VIOLATION"));
         }
 
-        // Admin bị chặn không được xác nhận chuyển khoản thủ công trên đơn Phương thức 4
         mockMvc.perform(patch("/api/v1/admin/orders/" + orderId + "/confirm-payment")
                         .header("Authorization", adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -266,7 +240,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MANUAL_BANK_TRANSFER_FORBIDDEN_FOR_METHOD4"));
 
-        // Nhân viên chi nhánh xác nhận thu tiền mặt tại quầy -> PAID + CASH + lưu người thu + paidAt, giữ nguyên READY_FOR_PICKUP
         mockMvc.perform(post("/api/v1/orders/manage/" + orderId + "/confirm-cash-payment")
                         .header("Authorization", staff1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -282,7 +255,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.data.order.vietqrEligible").value(false))
                 .andExpect(jsonPath("$.data.order.paymentInfo.vietqrImageUrl").doesNotExist());
 
-        // Sau khi PAID -> bàn giao máy thành công (COMPLETED)
         mockMvc.perform(patch("/api/v1/orders/manage/" + orderId + "/status")
                         .header("Authorization", staff1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -301,7 +273,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         String orderCode = order.path("orderCode").asText();
         long amountVnd = new BigDecimal(order.path("totalAmount").asText()).setScale(0, RoundingMode.HALF_UP).longValue();
 
-        // Đơn đang ở PENDING -> Webhook SePay đến ngay cả khi khách đã đóng cửa sổ QR
         Map<String, Object> webhookPayload = jsonMap(
                 "id", 991004,
                 "gateway", testBankId,
@@ -322,7 +293,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.paymentStatus").value("PAID"))
                 .andExpect(jsonPath("$.idempotentDuplicate").value(false));
 
-        // Đồng bộ trạng thái cho cả Khách và Admin/Staff (đã thanh toán Chuyển khoản, giữ nguyên PENDING)
         mockMvc.perform(get("/api/v1/orders/my-orders/" + orderId).header("Authorization", customerBearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.paymentStatus").value("PAID"))
@@ -335,7 +305,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.data.actualPaymentMethod").value("BANK_TRANSFER"))
                 .andExpect(jsonPath("$.data.orderStatus").value("PENDING"));
 
-        // Bắn lặp lại cùng webhook SePay -> Idempotent, không thêm PaymentTransaction mới
         long txCountBefore = paymentTransactionRepository.findByOrderIdOrderByCreatedAtDescIdDesc(orderId).size();
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
@@ -346,7 +315,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
 
         assertThat(paymentTransactionRepository.findByOrderIdOrderByCreatedAtDescIdDesc(orderId)).hasSize((int) txCountBefore);
 
-        // Nhân viên bấm xác nhận tiền mặt sau khi khách đã quét QR -> trả alreadyPaid = true, giữ nguyên BANK_TRANSFER, không ghi trùng
         mockMvc.perform(post("/api/v1/orders/manage/" + orderId + "/confirm-cash-payment")
                         .header("Authorization", staff1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -355,7 +323,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.data.alreadyPaid").value(true))
                 .andExpect(jsonPath("$.data.order.actualPaymentMethod").value("BANK_TRANSFER"));
 
-        // Khách cố chuyển thêm lần thứ 2 bằng mã giao dịch ngân hàng khác -> lưu log để đối soát, giữ nguyên trạng thái đã thu
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -372,7 +339,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
 
         assertThat(sepayWebhookEventRepository.findTopByGatewayTransactionIdOrderByIdDesc("SEPAY-991005")).isPresent();
 
-        // Thử nhân viên bấm thu tiền mặt 2 lần liên tiếp trên một đơn mới -> lần 2 là no-op alreadyPaid=true
         JsonNode cashTwiceOrder = createClickCollectMethod4Order(sku.getId());
         long cashOrderId = cashTwiceOrder.path("id").asLong();
         mockMvc.perform(post("/api/v1/orders/manage/" + cashOrderId + "/confirm-cash-payment")
@@ -400,7 +366,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         String activeCode = activeOrder.path("orderCode").asText();
         long activeVnd = new BigDecimal(activeOrder.path("totalAmount").asText()).setScale(0, RoundingMode.HALF_UP).longValue();
 
-        // 1. Sai tài khoản nhận (VA khác)
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -418,7 +383,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         assertThat(orderRepository.findById(activeId).orElseThrow().getPaymentStatus()).isEqualTo("UNPAID");
         assertThat(sepayWebhookEventRepository.findTopByGatewayTransactionIdOrderByIdDesc("SEPAY-991011")).isPresent();
 
-        // 2. Sai số tiền (thiếu 2.000đ)
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -434,7 +398,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.resolution").value("AMOUNT_MISMATCH_PENDING_ADMIN"));
         assertThat(orderRepository.findById(activeId).orElseThrow().getPaymentStatus()).isEqualTo("UNPAID");
 
-        // 3. Không khớp mã đơn / mã đơn không tồn tại
         mockMvc.perform(post("/api/v1/payments/webhook/sepay")
                         .header("Authorization", TEST_SEPAY_AUTH)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -450,7 +413,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.resolution").value("UNMATCHED_ORDER_CODE"));
         assertThat(sepayWebhookEventRepository.findTopByGatewayTransactionIdOrderByIdDesc("SEPAY-991013")).isPresent();
 
-        // 4. Đơn Phương thức 4 đã hủy -> không được mở QR, webhook đến không mở lại đơn & chuyển REFUND_PENDING
         mockMvc.perform(post("/api/v1/orders/my-orders/" + activeId + "/cancel")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -476,7 +438,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.paymentStatus").value("REFUND_PENDING"));
 
-        // 5. Đơn Phương thức 4 quá hạn giữ hàng 24h (cron chưa kịp chạy) -> không mở QR, không cho thu tiền mặt, webhook về muộn hủy giữ & chuyển REFUND_PENDING
         JsonNode expiredOrder = createClickCollectMethod4Order(sku.getId());
         long expId = expiredOrder.path("id").asLong();
         String expCode = expiredOrder.path("orderCode").asText();
@@ -522,7 +483,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
     void scenario7_regressionOtherMethodsAndDeliveryCodPreserveBehavior() throws Exception {
         ProductSku sku = findInStockAccessoryAtStore1();
 
-        // 1. COD giao tận nơi (DELIVERY + COD) KHÔNG sinh mã VietQR, webhook SePay gửi nhầm mã đơn giao tận nơi không được đánh dấu PAID
         MvcResult delCodRes = mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -567,7 +527,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.resolution").value("INELIGIBLE_PAYMENT_METHOD"))
                 .andExpect(jsonPath("$.paymentStatus").value("UNPAID"));
 
-        // COD giao tận nơi đi PREPARING -> SHIPPING -> COMPLETED vẫn tự động chuyển PAID như trước
         for (String nextStatus : List.of("PREPARING", "SHIPPING", "COMPLETED")) {
             mockMvc.perform(patch("/api/v1/orders/manage/" + delCodId + "/status")
                             .header("Authorization", staff1Bearer)
@@ -577,7 +536,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
         }
         assertThat(orderRepository.findById(delCodId).orElseThrow().getPaymentStatus()).isEqualTo("PAID");
 
-        // 2. Phương thức 1 (VIETQR) sinh ảnh SePay VietQR động & hạn giữ đơn 15 phút chuẩn xác
         mockMvc.perform(post("/api/v1/orders/checkout")
                         .header("Authorization", customerBearer)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -596,7 +554,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                 .andExpect(jsonPath("$.data.paymentInfo.vietqrImageUrl", containsString("qr.sepay.vn/img")))
                 .andExpect(jsonPath("$.data.paymentInfo.checkoutUrl").doesNotExist());
 
-        // 3. Từ chối 400 UNSUPPORTED_PAYMENT_METHOD đối với các cổng cũ đã loại bỏ (VNPAY, MOMO, ZALOPAY)
         for (String legacyGateway : List.of("VNPAY", "MOMO", "ZALOPAY")) {
             mockMvc.perform(post("/api/v1/orders/checkout")
                             .header("Authorization", customerBearer)
@@ -613,7 +570,6 @@ class ClickCollectMethod4PaymentIntegrationTests {
                     .andExpect(jsonPath("$.code").value("UNSUPPORTED_PAYMENT_METHOD"));
         }
 
-        // 4. Từ chối 400 INVALID_POS_PAYMENT_METHOD đối với phương thức CARD tại quầy POS
         mockMvc.perform(post("/api/v1/pos/orders")
                         .header("Authorization", staff1Bearer)
                         .contentType(MediaType.APPLICATION_JSON)

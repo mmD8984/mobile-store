@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { WarrantyRecord } from '@/types/models';
 import { warrantyService } from '@/services/warrantyService';
@@ -66,15 +66,19 @@ export function useWarrantyLookup() {
     }
   }, [phone, orderCode]);
 
+  const initialUrlImeiRef = useRef(searchParams.get('imei'));
+  const didInitSearchRef = useRef(false);
+
   useEffect(() => {
-    const urlImei = searchParams.get('imei');
+    if (didInitSearchRef.current) return;
+    didInitSearchRef.current = true;
+    const urlImei = initialUrlImeiRef.current;
     if (urlImei && /^[0-9]{15}$/.test(urlImei.trim())) {
       setMode('IMEI');
       setImei(urlImei.trim());
       searchByImei(urlImei.trim(), false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchByImei]);
 
   return {
     mode,

@@ -1,20 +1,12 @@
 import React from 'react';
 import { ShieldCheck, Smartphone, Store, Truck } from 'lucide-react';
 
-/**
- * Phần minh họa bên phải trang Đăng nhập (LoginPage Right Panel)
- * - Bố cục thích ứng chiều cao viewport máy tính (bao gồm laptop 1366×768) không gây cuộn dọc.
- * - Nội dung: giữ nguyên nhãn, tiêu đề, mô tả, 3 thẻ thông tin và chân trang thương mại.
- * - Giao diện & Hiệu ứng: nền lưới chấm nhỏ, 3 vòng tròn đồng tâm lan tỏa (animate-auth-ripple),
- *   1 thẻ trung tâm và 2 thẻ phụ kính mờ chuyển động lên xuống lệch nhịp (animate-auth-float).
- */
 export const LoginShowcasePanel: React.FC = () => {
   return (
     <aside
       aria-label="Giới thiệu hệ thống bán lẻ MobileStore"
       className="hidden lg:flex flex-1 min-w-0 min-h-0 rounded-3xl border border-line bg-container relative overflow-hidden flex-col justify-between p-6 xl:p-7 compact-h:p-5 tall:p-11 select-none"
     >
-      {/* Nền chấm nhỏ (Radial Dot Grid Background) */}
       <div
         aria-hidden="true"
         className="absolute inset-0 opacity-45 pointer-events-none"
@@ -25,7 +17,6 @@ export const LoginShowcasePanel: React.FC = () => {
         }}
       />
 
-      {/* Quầng sáng trang trí nhẹ phía góc tạo chiều sâu cho lớp kính mờ */}
       <div
         aria-hidden="true"
         className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-accent/15 blur-3xl pointer-events-none"
@@ -35,7 +26,6 @@ export const LoginShowcasePanel: React.FC = () => {
         className="absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-accent-strong/10 blur-3xl pointer-events-none"
       />
 
-      {/* Hàng trên: Nhãn thương hiệu */}
       <div className="relative z-10 shrink-0 flex items-center justify-between">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-line bg-muted/80 backdrop-blur text-caption font-semibold text-fg shadow-sm">
           <span className="w-2 h-2 rounded-full bg-accent-strong animate-pulse shrink-0" />
@@ -44,9 +34,7 @@ export const LoginShowcasePanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Khu vực trung tâm: 3 vòng tròn đồng tâm lan tỏa + 1 thẻ trung tâm + 2 thẻ phụ bố trí chéo 3 cột không chồng lấn */}
       <div className="relative z-10 flex-1 min-h-0 my-2 compact-h:my-1.5 tall:my-4 flex items-center justify-center">
-        {/* Ba vòng tròn đồng tâm lan tỏa (@keyframes auth-ripple) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -62,9 +50,7 @@ export const LoginShowcasePanel: React.FC = () => {
           />
         </div>
 
-        {/* Cụm 3 thẻ thông tin: 1 thẻ trung tâm tại tâm sóng và 2 thẻ phụ lệch tầng trái - phải */}
         <div className="relative z-10 w-full max-w-[780px] mx-auto grid grid-cols-12 items-center gap-2.5 xl:gap-4">
-          {/* Thẻ phụ 1 (Bên trái nhô cao - chuyển động lệch nhịp 0.8s) */}
           <div className="col-span-4 min-w-0 -translate-y-4 compact-h:-translate-y-2.5 tall:-translate-y-6">
             <div
               className="animate-auth-float rounded-2xl border border-line bg-container/95 backdrop-blur-xl p-3 xl:px-4 xl:py-3.5 compact-h:p-3 tall:px-4 tall:py-4 shadow-pop"
@@ -85,7 +71,6 @@ export const LoginShowcasePanel: React.FC = () => {
             </div>
           </div>
 
-          {/* Thẻ trung tâm (Ngay tâm 3 vòng tròn đồng tâm - nhịp chính 0s) */}
           <div className="col-span-4 min-w-0">
             <div className="animate-auth-float rounded-3xl border border-line bg-container/95 backdrop-blur-xl p-4 xl:p-5 compact-h:p-3.5 tall:p-6 shadow-pop text-center">
               <div className="w-11 h-11 xl:w-12 xl:h-12 compact-h:w-10 compact-h:h-10 tall:w-14 tall:h-14 mx-auto rounded-2xl bg-accent-tint border border-accent-strong/30 flex items-center justify-center text-accent-strong">
@@ -100,7 +85,6 @@ export const LoginShowcasePanel: React.FC = () => {
             </div>
           </div>
 
-          {/* Thẻ phụ 2 (Bên phải hạ thấp - chuyển động lệch nhịp 1.9s) */}
           <div className="col-span-4 min-w-0 translate-y-4 compact-h:translate-y-2.5 tall:translate-y-6">
             <div
               className="animate-auth-float rounded-2xl border border-line bg-container/95 backdrop-blur-xl p-3 xl:px-4 xl:py-3.5 compact-h:p-3 tall:px-4 tall:py-4 shadow-pop"
@@ -122,7 +106,6 @@ export const LoginShowcasePanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Khu vực nội dung tiêu đề, mô tả và chân trang */}
       <div className="relative z-10 shrink-0 space-y-2.5 xl:space-y-3 compact-h:space-y-2 tall:space-y-4">
         <div className="space-y-1.5 xl:space-y-2 compact-h:space-y-1">
           <h2 className="m-0 text-[24px] xl:text-[28px] compact-h:text-[22px] tall:text-display font-bold text-fg max-w-xl leading-[1.16] tracking-tight">

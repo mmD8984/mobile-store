@@ -21,7 +21,6 @@ Write-Host "==========================================================" -Foregro
 Write-Host " ĐỒNG BỘ & KHỞI TẠO CƠ SỞ DỮ LIỆU FLYWAY: $DbName" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# Nạp mật khẩu từ biến môi trường PGPASSWORD / DB_PASSWORD hoặc file .env cục bộ (nếu có)
 if (-not $env:PGPASSWORD) {
     if ($env:DB_PASSWORD) {
         $env:PGPASSWORD = $env:DB_PASSWORD

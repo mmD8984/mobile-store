@@ -226,7 +226,6 @@ export const AdminProductsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Filter Bar */}
       <div className="rounded-3xl border border-line bg-container p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <select

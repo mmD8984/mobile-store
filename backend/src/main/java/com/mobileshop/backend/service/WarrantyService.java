@@ -15,10 +15,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * CN 12: Tra cứu Bảo hành Điện tử theo Mã IMEI / Serial 15 số hoặc theo SĐT + Mã đơn hàng.
- * Hỗ trợ đầy đủ trường hợp 1 dòng OrderItem mua N máy (1-N IMEI) và lịch sử thu hồi đổi trả RETURNED_DEFECTIVE.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -49,7 +45,7 @@ public class WarrantyService {
         private Instant warrantyExpiresAt;
         private Short warrantyMonths;
         private String serialLifecycleStatus;
-        private String effectiveWarrantyStatus; // ACTIVE | EXPIRED | RETURNED_DEFECTIVE
+        private String effectiveWarrantyStatus;
         private String statusLabel;
         private Long remainingDays;
         private String replacedByImei;

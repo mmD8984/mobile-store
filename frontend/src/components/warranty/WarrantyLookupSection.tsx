@@ -65,7 +65,6 @@ export const WarrantyLookupSection: React.FC<WarrantyLookupSectionProps> = ({
           </p>
         </div>
 
-        {/* Mode Tabs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 rounded-2xl bg-muted/60 border border-line">
           <button
             type="button"
@@ -100,7 +99,6 @@ export const WarrantyLookupSection: React.FC<WarrantyLookupSectionProps> = ({
           </button>
         </div>
 
-        {/* Lookup Form */}
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'IMEI' ? (
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -159,7 +157,6 @@ export const WarrantyLookupSection: React.FC<WarrantyLookupSectionProps> = ({
         )}
       </div>
 
-      {/* Results */}
       {hasSearched && !isLoading && !errorMessage && (
         <div className="space-y-4">
           {results.length === 0 ? (

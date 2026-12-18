@@ -177,7 +177,6 @@ export const SkuManagementModal: React.FC<SkuManagementModalProps> = ({
       }
     >
       <div className="space-y-4">
-        {/* Mode Switch Tabs */}
         <div className="inline-flex items-center p-1 rounded-2xl bg-muted/60 border border-line gap-1">
           <button
             type="button"
@@ -309,7 +308,6 @@ export const SkuManagementModal: React.FC<SkuManagementModalProps> = ({
               </div>
             )}
 
-            {/* Add New Image to Gallery */}
             <div className="p-4 rounded-2xl border border-line bg-muted/30 space-y-3">
               <div className="font-bold text-fg text-caption">
                 Thêm ảnh góc chụp hoặc ảnh biến thể màu
