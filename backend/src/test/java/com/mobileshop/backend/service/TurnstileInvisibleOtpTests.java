@@ -33,7 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @Transactional
-@TestPropertySource(properties = "telegram.bot.token=")
+@TestPropertySource(properties = {
+        "otp.login-provider=dev_mode"
+})
 class TurnstileInvisibleOtpTests {
 
     @Autowired
@@ -125,6 +127,10 @@ class TurnstileInvisibleOtpTests {
                 .orElseThrow();
         assertThat(resentOtp.getId()).isNotEqualTo(firstOtp.getId());
         assertThat(resentOtp.getTurnstileVerified()).isTrue();
+
+        entityManager.clear();
+        OtpRequest invalidatedFirstOtp = otpRequestRepository.findById(firstOtp.getId()).orElseThrow();
+        assertThat(invalidatedFirstOtp.getIsUsed()).isTrue();
     }
 
     @Test

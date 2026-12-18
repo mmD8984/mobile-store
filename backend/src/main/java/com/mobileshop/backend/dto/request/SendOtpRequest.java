@@ -9,9 +9,9 @@ import lombok.Data;
 @Data
 public class SendOtpRequest {
 
-    @Schema(description = "Số điện thoại Việt Nam (10 chữ số, bắt đầu bằng 0)", example = "0988777666")
+    @Schema(description = "Số điện thoại di động Việt Nam (10 chữ số, chấp nhận 0xxxxxxxxx hoặc +84xxxxxxxxx)", example = "0988777666")
     @NotBlank(message = "Số điện thoại không được để trống")
-    @Pattern(regexp = "^0[0-9]{9}$", message = "Số điện thoại không hợp lệ (phải gồm 10 chữ số và bắt đầu bằng số 0)")
+    @Pattern(regexp = "^(\\+?84|0)[0-9\\s\\-.]{9,14}$", message = "Số điện thoại không hợp lệ (ví dụ 09xxxxxxxx hoặc +849xxxxxxxx)")
     private String phoneNumber;
 
     @Schema(description = "Token xác minh người thật từ Cloudflare Turnstile (CN 44)")

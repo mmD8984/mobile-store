@@ -92,6 +92,15 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     return { state: 'NOT_CONFIGURED', matchedSku: null };
   };
 
+  const alternativeSkus = useMemo(() => {
+    if (resolvedSku) return [];
+    const primaryColor = selectedAttributes['color'];
+    const sameColorSkus = primaryColor
+      ? activeSkus.filter((s) => sameAttrValue(getSkuColor(s), primaryColor))
+      : [];
+    return sameColorSkus.length > 0 ? sameColorSkus : activeSkus.slice(0, 4);
+  }, [resolvedSku, selectedAttributes, activeSkus]);
+
   if (activeSkus.length === 0) {
     return null;
   }
@@ -150,15 +159,6 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
     .map((d) => selectedAttributes[d.canonicalKey])
     .filter(Boolean)
     .join(' • ');
-
-  const alternativeSkus = useMemo(() => {
-    if (resolvedSku) return [];
-    const primaryColor = selectedAttributes['color'];
-    const sameColorSkus = primaryColor
-      ? activeSkus.filter((s) => sameAttrValue(getSkuColor(s), primaryColor))
-      : [];
-    return sameColorSkus.length > 0 ? sameColorSkus : activeSkus.slice(0, 4);
-  }, [resolvedSku, selectedAttributes, activeSkus]);
 
   return (
     <div className="rounded-3xl border border-line bg-container p-5 space-y-4 shadow-sm">

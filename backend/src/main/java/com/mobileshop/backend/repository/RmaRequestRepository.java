@@ -51,6 +51,4 @@ public interface RmaRequestRepository extends JpaRepository<RmaRequest, Long> {
             WHERE r.id = :id
             """)
     Optional<RmaRequest> findByIdDetailed(@Param("id") Long id);
-
-    List<RmaRequest> findByOrderIdOrderByCreatedAtDesc(Long orderId);
 }

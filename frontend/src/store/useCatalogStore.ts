@@ -21,8 +21,6 @@ interface CatalogState {
   error: string | null;
 
   fetchCatalog: (force?: boolean) => Promise<void>;
-  adjustLocalInventoryDelta: (inventoryId: number, delta: number) => void;
-  addLocalStore: (store: Store) => void;
 }
 
 let inFlightPromise: Promise<void> | null = null;
@@ -87,22 +85,4 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
 
     return inFlightPromise;
   },
-
-  adjustLocalInventoryDelta: (inventoryId, delta) =>
-    set((state) => ({
-      inventories: state.inventories.map((inv) => {
-        if (inv.id !== inventoryId) return inv;
-        const nextQty = Math.max(inv.reservedQuantity, inv.quantity + delta);
-        return {
-          ...inv,
-          quantity: nextQty,
-          availableQuantity: nextQty - inv.reservedQuantity,
-        };
-      }),
-    })),
-
-  addLocalStore: (store) =>
-    set((state) => ({
-      stores: [...state.stores, store],
-    })),
 }));

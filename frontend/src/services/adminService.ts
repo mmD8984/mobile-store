@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, resolveUploadUrl } from './apiClient';
 import {
   ApiResponse,
   Brand,
@@ -221,13 +221,7 @@ export const adminService = {
       formData,
       { headers: { 'Content-Type': 'multipart/form-data' } }
     );
-    const rawUrl = res.data.data.imageUrl;
-    if (rawUrl.startsWith('/uploads/')) {
-      const apiOrigin = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1')
-        .replace(/\/api\/v1\/?$/, '');
-      return `${apiOrigin}${rawUrl}`;
-    }
-    return rawUrl;
+    return resolveUploadUrl(res.data.data.imageUrl);
   },
 
   // --- CN 17: Stores ---
@@ -290,14 +284,6 @@ export const adminService = {
     return res.data.data;
   },
 
-  async updateStaff(
-    staffId: number,
-    payload: { fullName: string; employeeCode: string; jobTitle: string }
-  ): Promise<StaffMember> {
-    const res = await apiClient.put<ApiResponse<StaffMember>>(`/admin/staff/${staffId}`, payload);
-    return res.data.data;
-  },
-
   async transferStaffStore(
     staffId: number,
     toStoreId: number,
@@ -345,18 +331,6 @@ export const adminService = {
   > {
     const res = await apiClient.get<ApiResponse<any[]>>('/admin/device-models');
     return res.data.data ?? [];
-  },
-
-  async createDeviceModel(payload: {
-    brandId: number;
-    productId?: number | null;
-    modelName: string;
-    slug?: string;
-    releaseYear?: number;
-    isActive?: boolean;
-  }): Promise<any> {
-    const res = await apiClient.post<ApiResponse<any>>('/admin/device-models', payload);
-    return res.data.data;
   },
 
   async getProductCompatibilities(productId: number): Promise<Array<Record<string, any>>> {

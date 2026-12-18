@@ -79,7 +79,7 @@ const ADMIN_NAV_GROUPS = [
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, welcomePortalActive, dismissWelcomePortal } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const fetchCatalog = useCatalogStore((s) => s.fetchCatalog);
   const { theme, toggleTheme, showToast } = useUiStore();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -91,12 +91,6 @@ export const AdminLayout: React.FC = () => {
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!welcomePortalActive) return;
-    const t = setTimeout(() => dismissWelcomePortal(), 800);
-    return () => clearTimeout(t);
-  }, [welcomePortalActive, dismissWelcomePortal]);
 
   const allItems = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
   const currentItem =

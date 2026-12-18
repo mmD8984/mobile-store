@@ -31,13 +31,3 @@ export type PaymentStatus =
   | 'REFUND_PENDING'
   | 'PARTIALLY_REFUNDED'
   | 'REFUNDED';
-
-export type SerialLifecycleStatus =
-  | 'IN_STOCK'
-  | 'RESERVED_ORDER'
-  | 'SHIPPING_WITH_ORDER'
-  | 'SOLD'
-  | 'RETURNED_DEFECTIVE'
-  | 'IN_TRANSIT'
-  | 'WARRANTY_VENDOR'
-  | 'RETURNED_TO_SUPPLIER';

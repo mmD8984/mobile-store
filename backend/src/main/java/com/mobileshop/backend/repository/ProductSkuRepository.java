@@ -27,9 +27,6 @@ public interface ProductSkuRepository extends JpaRepository<ProductSku, Long> {
     @Query("SELECT s FROM ProductSku s JOIN FETCH s.product p WHERE s.id IN :ids")
     List<ProductSku> findByIdInWithProduct(@Param("ids") Collection<Long> ids);
 
-    @Query("SELECT s FROM ProductSku s JOIN FETCH s.product p WHERE LOWER(s.skuCode) = LOWER(:code) OR s.barcode = :code")
-    Optional<ProductSku> findBySkuCodeOrBarcodeWithProduct(@Param("code") String code);
-
     boolean existsBySkuCodeIgnoreCase(String skuCode);
 
     boolean existsBySkuCodeIgnoreCaseAndIdNot(String skuCode, Long id);

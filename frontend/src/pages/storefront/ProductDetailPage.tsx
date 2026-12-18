@@ -9,7 +9,6 @@ import {
   Minus,
   Plus,
   ShoppingCart,
-  Smartphone,
   Sparkles,
   Star,
   Store,
@@ -414,26 +413,6 @@ export const ProductDetailPage: React.FC = () => {
           {product.shortDescription && (
             <div className="rounded-2xl border border-line bg-container p-4 text-meta text-fg-muted">
               {product.shortDescription}
-            </div>
-          )}
-
-          {/* Hiển thị danh sách dòng điện thoại tương thích đối với Phụ kiện / Linh kiện */}
-          {product.compatibleDeviceNames && product.compatibleDeviceNames.length > 0 && (
-            <div className="rounded-2xl border border-accent-strong/25 bg-accent-tint/30 p-3.5 space-y-2">
-              <div className="flex items-center gap-1.5 text-caption font-bold text-fg">
-                <Smartphone className="w-4 h-4 text-accent-strong" />
-                <span>Dòng điện thoại tương thích:</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {product.compatibleDeviceNames.map((modelName) => (
-                  <span
-                    key={modelName}
-                    className="px-2.5 py-0.5 rounded-lg bg-container border border-line text-[11.5px] font-semibold text-fg"
-                  >
-                    {modelName}
-                  </span>
-                ))}
-              </div>
             </div>
           )}
 

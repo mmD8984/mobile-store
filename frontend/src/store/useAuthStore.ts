@@ -93,13 +93,11 @@ interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
   isLoading: boolean;
-  welcomePortalActive: boolean;
 
-  setAuth: (user: Partial<User>, token: string, showWelcome?: boolean) => void;
+  setAuth: (user: Partial<User>, token: string) => void;
   updateUserLocal: (user: Partial<User>) => void;
   clearAuth: () => void;
   initializeAuth: () => Promise<void>;
-  dismissWelcomePortal: () => void;
   logout: () => Promise<void>;
 }
 
@@ -107,10 +105,7 @@ let savedToken: string | null = null;
 let savedUser: AuthUser | null = null;
 if (typeof window !== 'undefined') {
   const rawToken = localStorage.getItem('auth_token');
-  if (rawToken && rawToken.startsWith('demo-jwt-')) {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
-  } else if (rawToken) {
+  if (rawToken) {
     savedToken = rawToken;
     try {
       const raw = localStorage.getItem('auth_user');
@@ -127,9 +122,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: savedUser,
   accessToken: savedToken,
   isLoading: false,
-  welcomePortalActive: false,
 
-  setAuth: (rawUser, token, showWelcome = true) => {
+  setAuth: (rawUser, token) => {
     const currentUser = get().user;
     const mergedRaw: Partial<User> = {
       ...rawUser,
@@ -152,7 +146,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       user,
       accessToken: token,
-      welcomePortalActive: showWelcome,
     });
     if (user.role === 'CUSTOMER') {
       useCartStore.getState().fetchCart();
@@ -172,18 +165,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   clearAuth: () => {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
-    set({ user: null, accessToken: null, welcomePortalActive: false });
+    set({ user: null, accessToken: null });
     useCartStore.getState().resetLocalCart();
   },
 
   initializeAuth: async () => {
     const token = localStorage.getItem('auth_token');
     if (!token) return;
-
-    if (token.startsWith('demo-jwt-')) {
-      get().clearAuth();
-      return;
-    }
 
     set({ isLoading: true });
     try {
@@ -221,8 +209,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isLoading: false });
     }
   },
-
-  dismissWelcomePortal: () => set({ welcomePortalActive: false }),
 
   logout: async () => {
     const token = get().accessToken;

@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface DeviceModelRepository extends JpaRepository<DeviceModel, Long> {
@@ -16,8 +15,6 @@ public interface DeviceModelRepository extends JpaRepository<DeviceModel, Long> 
 
     @Query("SELECT dm FROM DeviceModel dm JOIN FETCH dm.brand ORDER BY dm.brand.displayOrder ASC, dm.releaseYear DESC NULLS LAST, dm.modelName ASC")
     List<DeviceModel> findAllWithBrand();
-
-    Optional<DeviceModel> findBySlugIgnoreCase(String slug);
 
     boolean existsBySlugIgnoreCase(String slug);
 }

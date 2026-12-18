@@ -280,20 +280,9 @@ public class CartService {
         if (combo == null || !Boolean.TRUE.equals(combo.getIsActive())) {
             return basePrice;
         }
-        String type = combo.getDiscountType() != null ? combo.getDiscountType().toUpperCase(Locale.ROOT) : "PERCENTAGE";
+        String type = combo.getDiscountType() != null ? combo.getDiscountType() : "PERCENTAGE";
         BigDecimal val = combo.getDiscountValue() != null ? combo.getDiscountValue() : BigDecimal.ZERO;
-        BigDecimal discounted;
-        if ("PERCENTAGE".equals(type)) {
-            BigDecimal off = basePrice.multiply(val).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
-            discounted = basePrice.subtract(off);
-        } else if ("FIXED_AMOUNT".equals(type)) {
-            discounted = basePrice.subtract(val);
-        } else if ("COMBO_PRICE".equals(type)) {
-            discounted = val;
-        } else {
-            discounted = basePrice;
-        }
-        return discounted.max(BigDecimal.ZERO).min(basePrice).setScale(2, RoundingMode.HALF_UP);
+        return CatalogService.computeCrossSellUnitPrice(basePrice, type, val).min(basePrice);
     }
 
     private void addOrIncrementCartRow(Cart cart, Long skuId, int deltaQty, Long comboId) {

@@ -1,5 +1,6 @@
 package com.mobileshop.backend.config;
 
+import com.mobileshop.backend.util.OtpProviderUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -50,11 +50,17 @@ public class ProductionConfigValidator implements InitializingBean {
     @Value("${jwt.secret:}")
     private String jwtSecret;
 
-    @Value("${otp.provider:MOCK_OTP}")
-    private String otpProvider;
+    @Value("${otp.login-provider:}")
+    private String loginOtpProvider;
 
-    @Value("${speedsms.access-token:}")
-    private String speedSmsAccessToken;
+    @Value("${twilio.account-sid:}")
+    private String twilioAccountSid;
+
+    @Value("${twilio.auth-token:}")
+    private String twilioAuthToken;
+
+    @Value("${twilio.verify.service-sid:}")
+    private String twilioVerifyServiceSid;
 
     @Value("${turnstile.enabled:true}")
     private boolean turnstileEnabled;
@@ -81,13 +87,22 @@ public class ProductionConfigValidator implements InitializingBean {
     }
 
     public void validateConfiguration() {
-        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        boolean isProd = OtpProviderUtils.isProdProfile(environment);
         List<String> errors = new ArrayList<>();
 
         if (isBlankOrPlaceholder(jwtSecret)) {
             errors.add("Thiếu biến môi trường bắt buộc JWT_SECRET (tối thiểu 32 ký tự). Hãy sao chép .env.example thành .env và cấu hình JWT_SECRET.");
         } else if (jwtSecret.trim().getBytes(StandardCharsets.UTF_8).length < 32) {
             errors.add("JWT_SECRET quá ngắn: thuật toán HMAC-SHA256 yêu cầu độ dài tối thiểu 32 bytes.");
+        }
+
+        String trimmedOtpProvider = loginOtpProvider != null ? loginOtpProvider.trim() : "";
+        if (trimmedOtpProvider.isEmpty()) {
+            errors.add("Thiếu biến môi trường bắt buộc LOGIN_OTP_PROVIDER (otp.login-provider). Chỉ chấp nhận chính xác: dev_mode hoặc TWILIO_VERIFY.");
+        } else if (!OtpProviderUtils.MODE_DEV.equals(trimmedOtpProvider)
+                && !OtpProviderUtils.MODE_TWILIO_VERIFY.equals(trimmedOtpProvider)) {
+            errors.add("Giá trị LOGIN_OTP_PROVIDER (otp.login-provider) không hợp lệ: '" + trimmedOtpProvider
+                    + "'. Chỉ chấp nhận chính xác: dev_mode hoặc TWILIO_VERIFY.");
         }
 
         if (isProd) {
@@ -100,11 +115,13 @@ public class ProductionConfigValidator implements InitializingBean {
             if (sandboxEnabled) {
                 errors.add("Môi trường Production không cho phép bật chế độ giả lập Sandbox (APP_SANDBOX_ENABLED phải là false).");
             }
-            if (!"SPEED_SMS".equalsIgnoreCase(otpProvider)) {
-                errors.add("Môi trường Production bắt buộc sử dụng cổng SMS thật (OTP_PROVIDER=SPEED_SMS).");
+            if (OtpProviderUtils.MODE_DEV.equals(trimmedOtpProvider)) {
+                errors.add("Môi trường Production không cho phép sử dụng LOGIN_OTP_PROVIDER=dev_mode; bắt buộc dùng TWILIO_VERIFY.");
             }
-            if (isBlankOrPlaceholder(speedSmsAccessToken)) {
-                errors.add("Môi trường Production bắt buộc cấu hình SPEEDSMS_ACCESS_TOKEN để gửi SMS OTP thật.");
+            if (isBlankOrPlaceholder(twilioAccountSid)
+                    || isBlankOrPlaceholder(twilioAuthToken)
+                    || isBlankOrPlaceholder(twilioVerifyServiceSid)) {
+                errors.add("Môi trường Production bắt buộc cấu hình đầy đủ TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN và TWILIO_VERIFY_SERVICE_SID cho TWILIO_VERIFY.");
             }
             if (!turnstileEnabled) {
                 errors.add("Môi trường Production bắt buộc bật xác minh chống spam Cloudflare Turnstile (TURNSTILE_ENABLED=true).");

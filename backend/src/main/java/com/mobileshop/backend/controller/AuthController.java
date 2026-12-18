@@ -9,6 +9,7 @@ import com.mobileshop.backend.entity.User;
 import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.service.AuthService;
 import com.mobileshop.backend.service.TurnstileService;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,10 +34,6 @@ public class AuthController {
     private final AuthService authService;
     private final TurnstileService turnstileService;
 
-    public AuthController(AuthService authService) {
-        this(authService, null);
-    }
-
     @Autowired
     public AuthController(AuthService authService, TurnstileService turnstileService) {
         this.authService = authService;
@@ -59,7 +56,7 @@ public class AuthController {
     @PostMapping("/send-otp")
     @Operation(
         summary = "1. Gửi mã OTP 6 chữ số về Số điện thoại",
-        description = "Xác minh Turnstile (CN 44), giới hạn 1 OTP/60s trên SĐT và 5 OTP/ngày trên IP/thiết bị, sinh mã OTP 6 chữ số (hạn 5 phút, băm BCrypt)."
+        description = "Chuẩn hóa SĐT Việt Nam, xác minh Turnstile (CN 44), giới hạn 1 OTP/60s trên SĐT và 5 OTP/ngày trên IP & thiết bị, sinh mã OTP 6 chữ số (hạn 5 phút, băm BCrypt)."
     )
     public ResponseEntity<ApiResponse<Void>> sendOtp(
             @Valid @RequestBody SendOtpRequest request,
@@ -67,10 +64,12 @@ public class AuthController {
     ) {
         String clientIp = extractClientIp(httpRequest);
         authService.sendPhoneOtp(request, clientIp);
+        String normalizedPhone = PhoneNumberUtils.normalizeVietnamMobile(request.getPhoneNumber());
 
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .status(200)
-                .message("Đã gửi mã OTP 6 chữ số đến số điện thoại " + request.getPhoneNumber() + " (hiệu lực 5 phút).")
+                .message("Yêu cầu gửi mã OTP 6 chữ số qua SMS đến số điện thoại " + normalizedPhone
+                        + " đã được tiếp nhận (hiệu lực 5 phút). Vui lòng kiểm tra tin nhắn trên điện thoại.")
                 .build());
     }
 

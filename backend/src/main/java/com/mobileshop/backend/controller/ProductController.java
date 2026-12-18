@@ -2,7 +2,6 @@ package com.mobileshop.backend.controller;
 
 import com.mobileshop.backend.dto.response.ApiResponse;
 import com.mobileshop.backend.dto.response.ProductResponse;
-import com.mobileshop.backend.dto.response.ProductReviewResponse;
 import com.mobileshop.backend.service.CatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -103,19 +102,6 @@ public class ProductController {
                 .status(200)
                 .message("Lấy danh sách phụ kiện mua kèm ưu đãi thành công.")
                 .data(combos)
-                .build());
-    }
-
-    @GetMapping("/{productId}/reviews")
-    @Operation(summary = "5. Lấy danh sách đánh giá đã duyệt của sản phẩm")
-    public ResponseEntity<ApiResponse<List<ProductReviewResponse>>> getProductReviews(
-            @PathVariable Long productId
-    ) {
-        List<ProductReviewResponse> reviews = catalogService.getApprovedReviews(productId);
-        return ResponseEntity.ok(ApiResponse.<List<ProductReviewResponse>>builder()
-                .status(200)
-                .message("Lấy danh sách đánh giá sản phẩm thành công.")
-                .data(reviews)
                 .build());
     }
 

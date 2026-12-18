@@ -7,8 +7,8 @@ import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.UserAddressRepository;
 import com.mobileshop.backend.repository.UserRepository;
 import com.mobileshop.backend.security.StoreScopeGuard;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.springframework.http.HttpStatus;
@@ -59,7 +59,6 @@ public class UserProfileService {
         private String recipientName;
 
         @NotBlank(message = "Số điện thoại người nhận không được để trống")
-        @Pattern(regexp = "^0[0-9]{9}$", message = "Số điện thoại người nhận phải gồm 10 chữ số bắt đầu bằng 0")
         private String recipientPhone;
 
         @NotBlank(message = "Tỉnh/Thành phố không được để trống")
@@ -192,20 +191,13 @@ public class UserProfileService {
     @Transactional
     public UserAddressDto addAddress(User currentUser, UpsertAddressRequest req) {
         storeScopeGuard.requireAuthenticated(currentUser);
+        String normalizedPhone = PhoneNumberUtils.normalizeVietnamMobile(req.getRecipientPhone());
         long existingCount = userAddressRepository.countByUserId(currentUser.getId());
         boolean makeDefault = existingCount == 0 || Boolean.TRUE.equals(req.getIsDefault());
 
-        Double lat = req.getLatitude();
-        Double lng = req.getLongitude();
-        if (lat != null && lng != null) {
-            geocodingService.validateCoordinates(lat, lng);
-        } else {
-            String fullQuery = String.format("%s, %s, %s, %s",
-                    req.getStreetAddress().trim(), req.getWard().trim(), req.getDistrict().trim(), req.getProvince().trim());
-            GeocodingService.GeocodingResultDto geo = geocodingService.forwardGeocode(fullQuery);
-            lat = geo.getLatitude();
-            lng = geo.getLongitude();
-        }
+        double[] coords = resolveAddressCoordinates(req);
+        double lat = coords[0];
+        double lng = coords[1];
 
         if (makeDefault && existingCount > 0) {
             userAddressRepository.clearDefaultForUser(currentUser.getId());
@@ -215,7 +207,7 @@ public class UserProfileService {
                 .userId(currentUser.getId())
                 .label(req.getLabel() != null && !req.getLabel().isBlank() ? req.getLabel().trim() : "Nhà riêng")
                 .recipientName(req.getRecipientName().trim())
-                .recipientPhone(req.getRecipientPhone().trim())
+                .recipientPhone(normalizedPhone)
                 .province(req.getProvince().trim())
                 .district(req.getDistrict().trim())
                 .ward(req.getWard().trim())
@@ -231,21 +223,14 @@ public class UserProfileService {
     @Transactional
     public UserAddressDto updateAddress(User currentUser, Long addressId, UpsertAddressRequest req) {
         storeScopeGuard.requireAuthenticated(currentUser);
+        String normalizedPhone = PhoneNumberUtils.normalizeVietnamMobile(req.getRecipientPhone());
         UserAddress address = userAddressRepository.findByIdAndUserId(addressId, currentUser.getId())
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "ADDRESS_NOT_FOUND",
                         "Không tìm thấy địa chỉ nhận hàng trong sổ địa chỉ của bạn."));
 
-        Double lat = req.getLatitude();
-        Double lng = req.getLongitude();
-        if (lat != null && lng != null) {
-            geocodingService.validateCoordinates(lat, lng);
-        } else {
-            String fullQuery = String.format("%s, %s, %s, %s",
-                    req.getStreetAddress().trim(), req.getWard().trim(), req.getDistrict().trim(), req.getProvince().trim());
-            GeocodingService.GeocodingResultDto geo = geocodingService.forwardGeocode(fullQuery);
-            lat = geo.getLatitude();
-            lng = geo.getLongitude();
-        }
+        double[] coords = resolveAddressCoordinates(req);
+        double lat = coords[0];
+        double lng = coords[1];
 
         if (Boolean.FALSE.equals(req.getIsDefault()) && Boolean.TRUE.equals(address.getIsDefault())) {
             throw new AppException(HttpStatus.BAD_REQUEST, "DEFAULT_ADDRESS_REQUIRED",
@@ -262,7 +247,7 @@ public class UserProfileService {
 
         address.setLabel(req.getLabel() != null && !req.getLabel().isBlank() ? req.getLabel().trim() : "Nhà riêng");
         address.setRecipientName(req.getRecipientName().trim());
-        address.setRecipientPhone(req.getRecipientPhone().trim());
+        address.setRecipientPhone(normalizedPhone);
         address.setProvince(req.getProvince().trim());
         address.setDistrict(req.getDistrict().trim());
         address.setWard(req.getWard().trim());
@@ -271,6 +256,19 @@ public class UserProfileService {
         address.setLongitude(lng);
 
         return toAddressDto(userAddressRepository.save(address));
+    }
+
+    private double[] resolveAddressCoordinates(UpsertAddressRequest req) {
+        Double lat = req.getLatitude();
+        Double lng = req.getLongitude();
+        if (lat != null && lng != null) {
+            geocodingService.validateCoordinates(lat, lng);
+            return new double[]{lat, lng};
+        }
+        String fullQuery = String.format("%s, %s, %s, %s",
+                req.getStreetAddress().trim(), req.getWard().trim(), req.getDistrict().trim(), req.getProvince().trim());
+        GeocodingService.GeocodingResultDto geo = geocodingService.forwardGeocode(fullQuery);
+        return new double[]{geo.getLatitude(), geo.getLongitude()};
     }
 
     @Transactional

@@ -267,9 +267,6 @@ export const LoginPage: React.FC = () => {
   ).trim();
   const isGoogleConfigured = isGoogleClientIdValid(rawGoogleClientId);
   const googleButtonContainerRef = useRef<HTMLDivElement | null>(null);
-  const [, setIsGsiReady] = useState<boolean>(
-    typeof window !== 'undefined' && Boolean(window.google?.accounts?.id)
-  );
   const [gsiLoadError, setGsiLoadError] = useState<string | null>(null);
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -534,17 +531,35 @@ export const LoginPage: React.FC = () => {
     navigate(destination, { replace: true });
   };
 
+  const normalizeVietnamPhoneInput = (raw: string): string => {
+    const cleaned = raw.trim().replace(/[\s\-.()]+/g, '');
+    if (cleaned.startsWith('+84')) {
+      return '0' + cleaned.slice(3);
+    }
+    if (cleaned.startsWith('84') && cleaned.length === 11) {
+      return '0' + cleaned.slice(2);
+    }
+    return cleaned;
+  };
+
+  const VIETNAM_MOBILE_REGEX =
+    /^0(3[2-9]|5[25689]|7[06-9]|8[1-9]|9[0-9])[0-9]{7}$/;
+
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (isBusy) return;
 
-    const cleanPhone = phoneNumber.trim().replace(/\s+/g, '');
+    const cleanPhone = normalizeVietnamPhoneInput(phoneNumber);
 
-    if (!/^0[0-9]{9}$/.test(cleanPhone)) {
+    if (!VIETNAM_MOBILE_REGEX.test(cleanPhone)) {
       setErrorMessage(
-        'Số điện thoại không hợp lệ. Vui lòng nhập đúng 10 chữ số bắt đầu bằng số 0.'
+        'Số điện thoại Việt Nam không hợp lệ (gồm 10 chữ số, đầu số 03, 05, 07, 08 hoặc 09).'
       );
       return;
+    }
+
+    if (cleanPhone !== phoneNumber) {
+      setPhoneNumber(cleanPhone);
     }
 
     setErrorMessage(null);
@@ -574,14 +589,15 @@ export const LoginPage: React.FC = () => {
       setCountdown(60);
       setOtpDigits(['', '', '', '', '', '']);
       setSuccessNotice(
-        res.message || 'Mã xác thực gồm 6 chữ số đã được gửi đến bạn.'
+        res.message ||
+          'Yêu cầu gửi mã OTP qua SMS đã được tiếp nhận. Vui lòng kiểm tra tin nhắn trên điện thoại.'
       );
-      showToast('Đã gửi mã xác thực OTP.', 'info');
+      showToast('Yêu cầu gửi mã SMS OTP đã được tiếp nhận.', 'info');
       setTimeout(() => otpInputRefs.current[0]?.focus(), 120);
     } catch (err) {
       const msg = getApiErrorMessage(
         err,
-        'Không thể gửi mã xác thực. Vui lòng thử lại.'
+        'Không thể gửi yêu cầu SMS OTP. Vui lòng thử lại.'
       );
       setErrorMessage(msg);
     } finally {
@@ -595,7 +611,7 @@ export const LoginPage: React.FC = () => {
     if (e) e.preventDefault();
     if (isBusy) return;
 
-    const cleanPhone = phoneNumber.trim().replace(/\s+/g, '');
+    const cleanPhone = normalizeVietnamPhoneInput(phoneNumber);
     const otpCode = otpDigits.join('').trim();
 
     if (otpCode.length < 6) {
@@ -609,7 +625,7 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await authService.verifyOtp(cleanPhone, otpCode);
       if (res.data?.user && res.data?.accessToken) {
-        setAuth(res.data.user, res.data.accessToken, true);
+        setAuth(res.data.user, res.data.accessToken);
         showToast(
           `Xin chào ${res.data.user.fullName || 'bạn'}, đăng nhập thành công!`,
           'success'
@@ -674,7 +690,7 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await authService.loginWithGoogle(credential);
       if (res.data?.user && res.data?.accessToken) {
-        setAuth(res.data.user, res.data.accessToken, true);
+        setAuth(res.data.user, res.data.accessToken);
         showToast(
           `Xin chào ${res.data.user.fullName || res.data.user.email}!`,
           'success'
@@ -695,16 +711,15 @@ export const LoginPage: React.FC = () => {
     if (activeTab !== 'google' || !isGoogleConfigured) return;
 
     let cancelled = false;
+    const container = googleButtonContainerRef.current;
     setGsiLoadError(null);
 
     loadGoogleGsiScriptOnce()
       .then(() => {
         if (cancelled) return;
         const googleId = window.google?.accounts?.id;
-        const container = googleButtonContainerRef.current;
         if (!googleId || !container) return;
 
-        setIsGsiReady(true);
         googleId.initialize({
           client_id: rawGoogleClientId,
           callback: (res: GoogleCredentialResponse) => {
@@ -734,7 +749,6 @@ export const LoginPage: React.FC = () => {
       })
       .catch((err) => {
         if (cancelled) return;
-        setIsGsiReady(false);
         setGsiLoadError(
           err instanceof Error
             ? err.message
@@ -744,8 +758,8 @@ export const LoginPage: React.FC = () => {
 
     return () => {
       cancelled = true;
-      if (googleButtonContainerRef.current) {
-        googleButtonContainerRef.current.innerHTML = '';
+      if (container) {
+        container.innerHTML = '';
       }
     };
   }, [activeTab, isGoogleConfigured, rawGoogleClientId, theme]);
@@ -883,11 +897,16 @@ export const LoginPage: React.FC = () => {
                       <input
                         type="tel"
                         inputMode="numeric"
-                        maxLength={10}
+                        maxLength={13}
                         value={phoneNumber}
-                        onChange={(e) =>
-                          setPhoneNumber(e.target.value.replace(/\D/g, ''))
-                        }
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const digitsOnly = raw.replace(/\D/g, '');
+                          const normalized = digitsOnly.startsWith('84') && digitsOnly.length === 11
+                            ? '0' + digitsOnly.slice(2)
+                            : digitsOnly.slice(0, 10);
+                          setPhoneNumber(normalized);
+                        }}
                         placeholder="Nhập số điện thoại 10 số"
                         autoFocus
                         disabled={isBusy}
@@ -909,7 +928,7 @@ export const LoginPage: React.FC = () => {
                     ) : isSendingOtp ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Đang gửi mã xác thực...</span>
+                        <span>Đang gửi tin nhắn SMS...</span>
                       </>
                     ) : (
                       <>
@@ -1000,7 +1019,7 @@ export const LoginPage: React.FC = () => {
                           {isVerifyingTurnstile
                             ? 'Đang xác minh bảo mật...'
                             : isSendingOtp
-                            ? 'Đang gửi lại mã...'
+                            ? 'Đang gửi lại tin nhắn SMS...'
                             : 'Gửi lại mã OTP'}
                         </span>
                       </button>
@@ -1009,7 +1028,7 @@ export const LoginPage: React.FC = () => {
                 </form>
               )}
 
-              {/* Điểm gắn widget Cloudflare Turnstile loại Invisible (tự động kích thước 0×0, không chiếm chỗ hiển thị) */}
+              {/* Điểm gắn widget bảo mật ẩn (Cloudflare Turnstile Invisible) */}
               {turnstileConfig.enabled && <div ref={turnstileContainerRef} />}
             </div>
           ) : (

@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, getApiBaseRoot } from './apiClient';
 import { ApiResponse, VatInvoiceRecord } from '@/types/models';
 
 export interface VoucherItem {
@@ -131,9 +131,6 @@ export interface TaxCodeLookupResult {
   source?: string;
 }
 
-const getApiBaseRoot = () =>
-  (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\/$/, '');
-
 export const promotionAndLoyaltyService = {
   // --- CN 40: Vouchers & Flash Sales ---
   async getLiveFlashSales(): Promise<FlashSaleCampaign[]> {
@@ -212,14 +209,6 @@ export const promotionAndLoyaltyService = {
     return res.data.data;
   },
 
-  async updateFlashSaleAdmin(id: number, payload: any): Promise<FlashSaleCampaign> {
-    const res = await apiClient.put<ApiResponse<FlashSaleCampaign>>(
-      `/admin/promotions/flash-sales/${id}`,
-      payload
-    );
-    return res.data.data;
-  },
-
   // --- CN 43: Loyalty & System Configs ---
   async getMyLoyalty(): Promise<LoyaltySummary> {
     const res = await apiClient.get<ApiResponse<LoyaltySummary>>('/loyalty/me');
@@ -259,24 +248,6 @@ export const promotionAndLoyaltyService = {
     return res.data.data ?? [];
   },
 
-  async updateTierAdmin(
-    id: number,
-    payload: {
-      name: string;
-      minAnnualSpend: number;
-      earnRatePercent: number;
-      tierDiscountPercent: number;
-      benefitsDescription?: string;
-      isActive?: boolean;
-    }
-  ): Promise<LoyaltyTierInfo> {
-    const res = await apiClient.put<ApiResponse<LoyaltyTierInfo>>(
-      `/admin/loyalty/tiers/${id}`,
-      payload
-    );
-    return res.data.data;
-  },
-
   async getSystemConfigs(): Promise<SystemConfigItem[]> {
     const res = await apiClient.get<ApiResponse<SystemConfigItem[]>>('/admin/system-configs');
     return res.data.data ?? [];
@@ -296,13 +267,6 @@ export const promotionAndLoyaltyService = {
       `/vat/lookup-tax-code/${encodeURIComponent(taxCode.trim())}`
     );
     return res.data.data;
-  },
-
-  async getInvoiceByOrder(orderId: number): Promise<VatInvoiceRecord | null> {
-    const res = await apiClient.get<ApiResponse<VatInvoiceRecord | null>>(
-      `/vat/orders/${orderId}`
-    );
-    return res.data.data ?? null;
   },
 
   async getAllInvoicesAdmin(): Promise<VatInvoiceRecord[]> {
@@ -334,7 +298,7 @@ export const promotionAndLoyaltyService = {
     return `${getApiBaseRoot()}/vat/invoices/${invoiceId}/xml`;
   },
 
-  // --- CN 25 & CN 29: User Notifications & PWA Push ---
+  // --- CN 25 & CN 29: User Notifications ---
   async getMyNotifications(): Promise<{ unreadCount: number; items: UserNotificationItem[] }> {
     const res = await apiClient.get<ApiResponse<{ unreadCount: number; items: UserNotificationItem[] }>>(
       '/notifications'
@@ -348,14 +312,5 @@ export const promotionAndLoyaltyService = {
 
   async markAllNotificationsRead(): Promise<void> {
     await apiClient.patch('/notifications/read-all');
-  },
-
-  async registerPushSubscription(payload: {
-    endpoint: string;
-    p256dhKey: string;
-    authKey: string;
-    userAgent?: string;
-  }): Promise<void> {
-    await apiClient.post('/notifications/push-subscriptions', payload);
   },
 };

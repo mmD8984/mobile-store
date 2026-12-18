@@ -1,52 +1,31 @@
 package com.mobileshop.backend.service;
 
-import com.mobileshop.backend.entity.PwaPushSubscription;
 import com.mobileshop.backend.entity.User;
 import com.mobileshop.backend.entity.UserNotification;
 import com.mobileshop.backend.exception.AppException;
-import com.mobileshop.backend.repository.PwaPushSubscriptionRepository;
 import com.mobileshop.backend.repository.UserNotificationRepository;
 import com.mobileshop.backend.security.StoreScopeGuard;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 /**
- * CN 25, CN 29 & Phase 3 PWA: Quản lý Thông báo người dùng & Đăng ký Web Push PWA.
+ * CN 25, CN 29: Quản lý Thông báo người dùng trong ứng dụng.
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class NotificationService {
 
     private final UserNotificationRepository userNotificationRepository;
-    private final PwaPushSubscriptionRepository pushSubscriptionRepository;
     private final StoreScopeGuard storeScopeGuard;
-
-    @Data
-    public static class RegisterPushSubscriptionRequest {
-        @NotBlank(message = "Endpoint Web Push không được để trống")
-        private String endpoint;
-
-        @NotBlank(message = "Khóa p256dh không được để trống")
-        private String p256dhKey;
-
-        @NotBlank(message = "Khóa auth không được để trống")
-        private String authKey;
-
-        private String userAgent;
-    }
 
     @Data
     @Builder
@@ -100,27 +79,6 @@ public class NotificationService {
     }
 
     @Transactional
-    public Map<String, Object> registerPushSubscription(User currentUser, RegisterPushSubscriptionRequest req) {
-        storeScopeGuard.requireAuthenticated(currentUser);
-        PwaPushSubscription sub = pushSubscriptionRepository.findByEndpoint(req.getEndpoint().trim())
-                .orElseGet(() -> PwaPushSubscription.builder()
-                        .endpoint(req.getEndpoint().trim())
-                        .build());
-
-        sub.setUserId(currentUser.getId());
-        sub.setP256dhKey(req.getP256dhKey().trim());
-        sub.setAuthKey(req.getAuthKey().trim());
-        sub.setUserAgent(req.getUserAgent());
-        sub.setIsActive(true);
-        PwaPushSubscription saved = pushSubscriptionRepository.save(sub);
-
-        return Map.of(
-                "subscriptionId", saved.getId(),
-                "active", saved.getIsActive()
-        );
-    }
-
-    @Transactional
     public void sendUserNotification(
             Long userId,
             String notificationType,
@@ -139,11 +97,5 @@ public class NotificationService {
                 .deepLinkUrl(deepLinkUrl)
                 .isRead(false)
                 .build());
-
-        List<PwaPushSubscription> activeSubs = pushSubscriptionRepository.findByUserIdAndIsActiveTrue(userId);
-        if (!activeSubs.isEmpty()) {
-            log.info("[PWA_PUSH] Đã hàng đợi thông báo đẩy '{}' tới {} thiết bị của userId={}",
-                    notificationType, activeSubs.size(), userId);
-        }
     }
 }

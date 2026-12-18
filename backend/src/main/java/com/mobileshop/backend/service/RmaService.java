@@ -5,6 +5,7 @@ import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
 import com.mobileshop.backend.util.ImeiValidator;
+import com.mobileshop.backend.util.TextFormatUtils;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.springframework.http.HttpStatus;
@@ -510,9 +511,11 @@ public class RmaService {
         RmaDto dto = mapToDto(r, order);
 
         String resolutionLine = "RETURN_REFUND".equals(dto.getRmaType())
-                ? ("Trả hàng hoàn tiền chiếc máy lỗi — Số tiền hoàn: <b>" + formatVnd(dto.getRefundAmount()) + " đ</b>")
-                : ("Đổi máy mới chính hãng — Sản phẩm xuất đổi: <b>" + dto.getReplacementProductName() + " (" + dto.getReplacementSkuName()
-                        + ")</b> — IMEI mới: <b>" + dto.getReplacementImei() + "</b>");
+                ? ("Trả hàng hoàn tiền chiếc máy lỗi — Số tiền hoàn: <b>" + TextFormatUtils.formatVnd(dto.getRefundAmount()) + " đ</b>")
+                : ("Đổi máy mới chính hãng — Sản phẩm xuất đổi: <b>"
+                        + TextFormatUtils.escapeHtml(dto.getReplacementProductName()) + " ("
+                        + TextFormatUtils.escapeHtml(dto.getReplacementSkuName())
+                        + ")</b> — IMEI mới: <b>" + TextFormatUtils.escapeHtml(dto.getReplacementImei()) + "</b>");
 
         return """
                 <!DOCTYPE html>
@@ -557,16 +560,19 @@ public class RmaService {
                 </body>
                 </html>
                 """.formatted(
-                dto.getRmaCode(),
-                dto.getRmaCode(),
-                dto.getOrderCode(),
-                dto.getStoreName(),
-                order.getCustomerName(),
-                order.getCustomerPhone(),
-                dto.getReturnedProductName(), dto.getReturnedSkuName(),
-                dto.getReturnedImei(),
-                dto.getDefectReason(),
-                dto.getTechnicalAssessment() != null ? dto.getTechnicalAssessment() : "Đủ điều kiện đổi trả 30 ngày",
+                TextFormatUtils.escapeHtml(dto.getRmaCode()),
+                TextFormatUtils.escapeHtml(dto.getRmaCode()),
+                TextFormatUtils.escapeHtml(dto.getOrderCode()),
+                TextFormatUtils.escapeHtml(dto.getStoreName()),
+                TextFormatUtils.escapeHtml(order.getCustomerName()),
+                TextFormatUtils.escapeHtml(order.getCustomerPhone()),
+                TextFormatUtils.escapeHtml(dto.getReturnedProductName()),
+                TextFormatUtils.escapeHtml(dto.getReturnedSkuName()),
+                TextFormatUtils.escapeHtml(dto.getReturnedImei()),
+                TextFormatUtils.escapeHtml(dto.getDefectReason()),
+                TextFormatUtils.escapeHtml(dto.getTechnicalAssessment() != null
+                        ? dto.getTechnicalAssessment()
+                        : "Đủ điều kiện đổi trả 30 ngày"),
                 resolutionLine
         );
     }
@@ -608,10 +614,5 @@ public class RmaService {
                 .completedAt(r.getCompletedAt())
                 .createdAt(r.getCreatedAt())
                 .build();
-    }
-
-    private static String formatVnd(BigDecimal val) {
-        if (val == null) return "0";
-        return String.format(Locale.US, "%,d", val.setScale(0, RoundingMode.HALF_UP).longValue()).replace(',', '.');
     }
 }

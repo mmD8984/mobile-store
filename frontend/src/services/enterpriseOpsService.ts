@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, getApiBaseRoot } from './apiClient';
 import { ApiResponse, Order } from '@/types/models';
 import { LoyaltyPointTx } from './promotionAndLoyaltyService';
 
@@ -211,9 +211,6 @@ export interface CarrierQuote {
   shippingFee: number;
   estimatedDeliveryText: string;
 }
-
-const getApiBaseRoot = () =>
-  (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\/$/, '');
 
 export const enterpriseOpsService = {
   // --- CN 38: Stock Transfers ---

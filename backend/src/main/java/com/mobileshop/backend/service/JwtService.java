@@ -58,10 +58,6 @@ public class JwtService {
         return Long.valueOf(extractAllClaims(token).getSubject());
     }
 
-    public String extractRole(String token) {
-        return extractAllClaims(token).get("role", String.class);
-    }
-
     public Integer extractTokenVersion(String token) {
         return extractAllClaims(token).get("tokenVersion", Integer.class);
     }

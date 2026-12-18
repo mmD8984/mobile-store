@@ -5,6 +5,7 @@ import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
 import com.mobileshop.backend.util.ImeiValidator;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -112,7 +113,6 @@ public class PosService {
         private String customerName;
 
         @NotBlank(message = "Số điện thoại khách mua tại quầy không được để trống")
-        @Pattern(regexp = "^0[0-9]{9}$", message = "Số điện thoại phải gồm 10 chữ số bắt đầu bằng 0")
         private String customerPhone;
 
         private String customerEmail;
@@ -267,6 +267,7 @@ public class PosService {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_POS_PAYMENT_METHOD",
                     "Phương thức thanh toán tại quầy POS chỉ hỗ trợ Tiền mặt (CASH) hoặc Chuyển khoản SePay VietQR (VIETQR).");
         }
+        String normalizedCustomerPhone = PhoneNumberUtils.normalizeVietnamMobile(req.getCustomerPhone());
         if (Boolean.TRUE.equals(req.getRequiresVatInvoice())) {
             vatInvoiceService.validateVatInput(req.getVatInvoiceInfo());
         }
@@ -425,7 +426,7 @@ public class PosService {
                 .store(store)
                 .userId(linkedUserId)
                 .customerName(req.getCustomerName().trim())
-                .customerPhone(req.getCustomerPhone().trim())
+                .customerPhone(normalizedCustomerPhone)
                 .customerEmail(req.getCustomerEmail() != null && !req.getCustomerEmail().isBlank()
                         ? req.getCustomerEmail().trim()
                         : (matchedCustomer != null ? matchedCustomer.getEmail() : null))

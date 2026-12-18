@@ -300,11 +300,4 @@ export const posAndInventoryService = {
     });
     return res.data.data ?? [];
   },
-
-  async getGoodsReceiptDetail(receiptId: number): Promise<GoodsReceiptRecord> {
-    const res = await apiClient.get<ApiResponse<GoodsReceiptRecord>>(
-      `/goods-receipts/${receiptId}`
-    );
-    return res.data.data;
-  },
 };

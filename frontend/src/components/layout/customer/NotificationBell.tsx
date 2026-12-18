@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellRing, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useUiStore } from '@/store/useUiStore';
 import {
   promotionAndLoyaltyService,
   UserNotificationItem,
@@ -11,13 +10,11 @@ import { formatDateTimeVi } from '@/utils/formatters';
 
 export const NotificationBell: React.FC = () => {
   const user = useAuthStore((s) => s.user);
-  const showToast = useUiStore((s) => s.showToast);
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState<UserNotificationItem[]>([]);
-  const [pushEnabled, setPushEnabled] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const loadNotifications = useCallback(async () => {
@@ -54,28 +51,6 @@ export const NotificationBell: React.FC = () => {
   }, [open]);
 
   if (!user) return null;
-
-  const handleEnablePush = async () => {
-    try {
-      if ('serviceWorker' in navigator) {
-        await navigator.serviceWorker.register('/sw.js');
-      }
-      if ('Notification' in window && Notification.permission === 'default') {
-        await Notification.requestPermission();
-      }
-      const pseudoEndpoint = `${window.location.origin}/pwa-push/${user.id}/${navigator.userAgent.slice(0, 24)}`;
-      await promotionAndLoyaltyService.registerPushSubscription({
-        endpoint: pseudoEndpoint,
-        p256dhKey: btoa(`p256dh-user-${user.id}`).slice(0, 32),
-        authKey: btoa(`auth-user-${user.id}`).slice(0, 24),
-        userAgent: navigator.userAgent.slice(0, 240),
-      });
-      setPushEnabled(true);
-      showToast('Đã bật thông báo trạng thái đơn hàng trên trình duyệt này.', 'success');
-    } catch {
-      showToast('Không thể đăng ký thông báo trình duyệt lúc này.', 'warning');
-    }
-  };
 
   const handleClickItem = async (item: UserNotificationItem) => {
     if (!item.isRead) {
@@ -148,22 +123,6 @@ export const NotificationBell: React.FC = () => {
               </button>
             )}
           </div>
-
-          {!pushEnabled && (
-            <div className="px-4 py-2.5 bg-accent-tint/50 border-b border-line flex items-center justify-between gap-2">
-              <span className="text-[11.5px] text-fg">
-                Nhận thông báo ngay khi máy sẵn sàng tại cửa hàng
-              </span>
-              <button
-                type="button"
-                onClick={handleEnablePush}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-semibold cursor-pointer"
-              >
-                <BellRing className="w-3 h-3" />
-                <span>Bật thông báo</span>
-              </button>
-            </div>
-          )}
 
           <div className="max-h-80 overflow-y-auto divide-y divide-line">
             {items.length === 0 ? (

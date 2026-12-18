@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { CartBundle, CartItem } from '@/types/models';
+import { CartItem } from '@/types/models';
 import { OrderChannel } from '@/types/enums';
 import { cartService } from '@/services/cartService';
 
@@ -7,10 +7,7 @@ interface CartState {
   items: CartItem[];
   orderChannel: OrderChannel;
   selectedStoreId: number | null;
-  isSyncing: boolean;
-  syncError: string | null;
 
-  applyBundle: (bundle: CartBundle) => void;
   fetchCart: () => Promise<void>;
   addItem: (item: Omit<CartItem, 'selected'>, qty?: number) => Promise<boolean>;
   addComboBundle: (mainSkuId: number, mainQuantity: number, comboIds: number[]) => Promise<void>;
@@ -32,30 +29,18 @@ export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   orderChannel: 'DELIVERY',
   selectedStoreId: null,
-  isSyncing: false,
-  syncError: null,
-
-  applyBundle: (bundle) => {
-    set({
-      items: bundle?.items ?? [],
-      isSyncing: false,
-      syncError: null,
-    });
-  },
 
   fetchCart: async () => {
     const token = localStorage.getItem('auth_token');
     if (!token) {
-      set({ items: [], isSyncing: false });
+      set({ items: [] });
       return;
     }
-    set({ isSyncing: true, syncError: null });
     try {
       const bundle = await cartService.getMyCart();
-      set({ items: bundle?.items ?? [], isSyncing: false, syncError: null });
+      set({ items: bundle?.items ?? [] });
     } catch (err) {
       console.warn('[useCartStore] Lỗi đồng bộ giỏ hàng:', err);
-      set({ isSyncing: false });
     }
   },
 
@@ -64,26 +49,14 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (!token) {
       return false;
     }
-    set({ isSyncing: true, syncError: null });
-    try {
-      const bundle = await cartService.addItem(item.skuId, qty, item.crossSellComboId ?? undefined);
-      set({ items: bundle.items ?? [], isSyncing: false, syncError: null });
-      return true;
-    } catch (err) {
-      set({ isSyncing: false });
-      throw err;
-    }
+    const bundle = await cartService.addItem(item.skuId, qty, item.crossSellComboId ?? undefined);
+    set({ items: bundle.items ?? [] });
+    return true;
   },
 
   addComboBundle: async (mainSkuId, mainQuantity, comboIds) => {
-    set({ isSyncing: true, syncError: null });
-    try {
-      const bundle = await cartService.addComboBundle({ mainSkuId, mainQuantity, comboIds });
-      set({ items: bundle.items ?? [], isSyncing: false, syncError: null });
-    } catch (err) {
-      set({ isSyncing: false });
-      throw err;
-    }
+    const bundle = await cartService.addComboBundle({ mainSkuId, mainQuantity, comboIds });
+    set({ items: bundle.items ?? [] });
   },
 
   updateQuantity: async (skuId, quantity, cartItemId) => {
@@ -183,7 +156,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     }
   },
 
-  resetLocalCart: () => set({ items: [], selectedStoreId: null, syncError: null }),
+  resetLocalCart: () => set({ items: [], selectedStoreId: null }),
 
   getSubtotal: () =>
     get()

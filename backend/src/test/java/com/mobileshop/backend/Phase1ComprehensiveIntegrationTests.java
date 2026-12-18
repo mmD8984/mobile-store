@@ -19,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -44,6 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @Transactional
+@TestPropertySource(properties = {
+        "otp.login-provider=dev_mode"
+})
 class Phase1ComprehensiveIntegrationTests {
 
     @Autowired
@@ -197,7 +201,7 @@ class Phase1ComprehensiveIntegrationTests {
                     .phoneNumber("093800000" + i)
                     .purpose(OtpPurpose.LOGIN)
                     .otpHash(passwordEncoder.encode("123456"))
-                    .provider("MOCK_OTP")
+                    .provider("dev_mode")
                     .ipAddress("10.0.0.99")
                     .deviceFingerprint(deviceFp)
                     .turnstileVerified(true)

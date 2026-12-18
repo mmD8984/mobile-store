@@ -85,8 +85,6 @@ export const AppRoutes: React.FC = () => {
 
         {/* Điều hướng tương thích đường dẫn cũ */}
         <Route path="/my-orders" element={<Navigate to="/orders" replace />} />
-        <Route path="/profile" element={<Navigate to="/account" replace />} />
-        <Route path="/home" element={<Navigate to="/" replace />} />
       </Route>
 
       {/* 2. Khu vực Nhân viên cửa hàng */}

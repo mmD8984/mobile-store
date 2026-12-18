@@ -4,6 +4,8 @@ import com.mobileshop.backend.entity.*;
 import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
+import com.mobileshop.backend.util.OtpProviderUtils;
+import com.mobileshop.backend.util.TextFormatUtils;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -44,8 +46,8 @@ public class LoyaltyService {
     private final Environment environment;
     private final StoreScopeGuard storeScopeGuard;
 
-    @Value("${otp.provider:MOCK_OTP}")
-    private String configuredOtpProvider;
+    @Value("${otp.login-provider:}")
+    private String configuredLoginOtpProvider;
 
     @Value("${otp.expiry-minutes:5}")
     private int otpExpiryMinutes;
@@ -178,15 +180,26 @@ public class LoyaltyService {
         }
 
         String otpCode = String.format("%06d", secureRandom.nextInt(1_000_000));
-        String otpHash = passwordEncoder.encode(otpCode);
         Instant now = Instant.now();
 
         boolean isPhoneAccount = targetUser.getPhoneNumber() != null && !targetUser.getPhoneNumber().isBlank();
         String channel;
         String maskedTarget;
+        boolean externalOrRealDelivery = false;
 
         if (isPhoneAccount) {
             OtpProvider smsProvider = resolveSmsProvider();
+            boolean externalVerification = smsProvider.usesExternalVerification();
+            String otpHash;
+            if (externalVerification) {
+                smsProvider.dispatchOtp(targetUser.getPhoneNumber(), otpCode, "SMS");
+                otpHash = OtpProviderUtils.EXTERNAL_OTP_HASH_PREFIX
+                        + smsProvider.getProviderCode() + ":" + UUID.randomUUID();
+                externalOrRealDelivery = true;
+            } else {
+                String effectiveOtp = smsProvider.dispatchOtp(targetUser.getPhoneNumber(), otpCode, "SMS");
+                otpHash = passwordEncoder.encode(effectiveOtp);
+            }
             otpRequestRepository.save(OtpRequest.builder()
                     .phoneNumber(targetUser.getPhoneNumber())
                     .email(null)
@@ -200,17 +213,19 @@ public class LoyaltyService {
                     .isUsed(false)
                     .expiresAt(now.plusSeconds((long) otpExpiryMinutes * 60))
                     .build());
-            smsProvider.sendOtp(targetUser.getPhoneNumber(), otpCode, "SMS");
             channel = "SMS";
-            maskedTarget = maskPhone(targetUser.getPhoneNumber());
+            maskedTarget = TextFormatUtils.maskPhone(targetUser.getPhoneNumber());
         } else if (targetUser.getEmail() != null && !targetUser.getEmail().isBlank()) {
-            boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
+            String mode = OtpProviderUtils.resolveValidatedMode(configuredLoginOtpProvider, environment);
+            boolean sentViaSmtp = OtpProviderUtils.MODE_TWILIO_VERIFY.equals(mode)
+                    && emailNotificationService.isSmtpConfigured();
+            emailNotificationService.sendLoyaltyRedeemOtpEmail(targetUser.getEmail(), otpCode, req.getPointsToRedeem());
             otpRequestRepository.save(OtpRequest.builder()
                     .phoneNumber(null)
                     .email(targetUser.getEmail().trim().toLowerCase(Locale.ROOT))
                     .purpose(OtpPurpose.REDEEM_LOYALTY_POINTS)
-                    .otpHash(otpHash)
-                    .provider(isProd ? "SMTP_EMAIL" : "MOCK_EMAIL_OTP")
+                    .otpHash(passwordEncoder.encode(otpCode))
+                    .provider(sentViaSmtp ? "SMTP_EMAIL" : OtpProviderUtils.MODE_DEV)
                     .ipAddress(ipAddress)
                     .turnstileVerified(true)
                     .attemptCount((short) 0)
@@ -218,9 +233,9 @@ public class LoyaltyService {
                     .isUsed(false)
                     .expiresAt(now.plusSeconds((long) otpExpiryMinutes * 60))
                     .build());
-            emailNotificationService.sendLoyaltyRedeemOtpEmail(targetUser.getEmail(), otpCode, req.getPointsToRedeem());
+            externalOrRealDelivery = sentViaSmtp;
             channel = "EMAIL";
-            maskedTarget = maskEmail(targetUser.getEmail());
+            maskedTarget = TextFormatUtils.maskEmail(targetUser.getEmail());
         } else {
             throw new AppException(HttpStatus.BAD_REQUEST, "NO_VERIFICATION_CHANNEL",
                     "Tài khoản không có Số điện thoại hoặc Email xác thực để nhận mã OTP tiêu điểm.");
@@ -230,10 +245,10 @@ public class LoyaltyService {
         result.put("channel", channel);
         result.put("maskedDestination", maskedTarget);
         result.put("expiresInSeconds", otpExpiryMinutes * 60);
-        // CHỈ hiển thị gợi ý mã thử nghiệm trong môi trường DEV/TEST khi bật sandbox, tuyệt đối không trả trên PROD
-        if (!Arrays.asList(environment.getActiveProfiles()).contains("prod")
-                && Boolean.parseBoolean(environment.getProperty("app.sandbox-enabled", "true"))) {
-            result.put("devOtpHint", otpCode);
+        // CHỈ hiển thị mã thử nghiệm trong môi trường DEV/TEST khi bật sandbox và không gửi qua TWILIO_VERIFY/SMTP
+        if (!OtpProviderUtils.isProdProfile(environment)
+                && Boolean.parseBoolean(environment.getProperty("app.sandbox-enabled", "true"))
+                && !externalOrRealDelivery) {
             result.put("devOtpCode", otpCode);
         }
         return result;
@@ -524,9 +539,26 @@ public class LoyaltyService {
             throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "LOYALTY_OTP_LOCKED",
                     "Mã OTP tiêu điểm đã bị khóa do nhập sai quá số lần quy định.");
         }
-        if (!passwordEncoder.matches(otpCode, otp.getOtpHash())) {
-            otp.setAttemptCount((short) (otp.getAttemptCount() + 1));
+        String storedOtpHash = otp.getOtpHash();
+        boolean matched;
+        if (storedOtpHash != null && storedOtpHash.startsWith(OtpProviderUtils.EXTERNAL_OTP_HASH_PREFIX)) {
+            String remainder = storedOtpHash.substring(OtpProviderUtils.EXTERNAL_OTP_HASH_PREFIX.length());
+            int sepIdx = remainder.indexOf(':');
+            String extProviderCode = sepIdx > 0 ? remainder.substring(0, sepIdx) : remainder;
+            OtpProvider externalProvider = OtpProviderUtils.resolveExternalProviderByCode(otpProviders, extProviderCode);
+            matched = externalProvider.verifyExternalOtp(user.getPhoneNumber(), otpCode);
+        } else {
+            matched = passwordEncoder.matches(otpCode, storedOtpHash);
+        }
+
+        if (!matched) {
+            short newAttempts = (short) (otp.getAttemptCount() + 1);
+            otp.setAttemptCount(newAttempts);
             otpRequestRepository.save(otp);
+            if (newAttempts >= otp.getMaxAttempts()) {
+                throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "LOYALTY_OTP_LOCKED",
+                        "Mã OTP tiêu điểm đã bị khóa do nhập sai quá số lần quy định.");
+            }
             throw new AppException(HttpStatus.BAD_REQUEST, "LOYALTY_OTP_INVALID",
                     "Mã OTP xác thực tiêu điểm không chính xác.");
         }
@@ -559,23 +591,6 @@ public class LoyaltyService {
     }
 
     private OtpProvider resolveSmsProvider() {
-        boolean isProd = Arrays.asList(environment.getActiveProfiles()).contains("prod");
-        String code = isProd ? "SPEED_SMS" : configuredOtpProvider;
-        return otpProviders.stream()
-                .filter(p -> p.getProviderCode().equalsIgnoreCase(code))
-                .findFirst()
-                .orElseThrow(() -> new AppException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Không tìm thấy cấu hình SMS Provider: " + code));
-    }
-
-    private static String maskPhone(String p) {
-        if (p == null || p.length() < 6) return "***";
-        return p.substring(0, 3) + "****" + p.substring(p.length() - 3);
-    }
-
-    private static String maskEmail(String e) {
-        if (e == null || !e.contains("@")) return "***";
-        int at = e.indexOf('@');
-        return e.substring(0, Math.min(2, at)) + "***" + e.substring(at);
+        return OtpProviderUtils.resolveSmsProvider(otpProviders, environment, configuredLoginOtpProvider);
     }
 }

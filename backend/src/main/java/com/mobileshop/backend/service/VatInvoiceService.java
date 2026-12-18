@@ -6,6 +6,7 @@ import com.mobileshop.backend.entity.*;
 import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
+import com.mobileshop.backend.util.TextFormatUtils;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -353,13 +354,13 @@ public class VatInvoiceService {
             BigDecimal lineNet = lineGross.subtract(lineVat);
             rowsHtml.append("<tr>")
                     .append("<td style='text-align:center'>").append(idx++).append("</td>")
-                    .append("<td>").append(escapeHtml(oi.getProductNameSnapshot() + " - " + oi.getSkuNameSnapshot())).append("</td>")
+                    .append("<td>").append(TextFormatUtils.escapeHtml(oi.getProductNameSnapshot() + " - " + oi.getSkuNameSnapshot())).append("</td>")
                     .append("<td style='text-align:center'>Chiếc</td>")
                     .append("<td style='text-align:center'>").append(oi.getQuantity()).append("</td>")
-                    .append("<td style='text-align:right'>").append(formatVnd(lineNet)).append("</td>")
+                    .append("<td style='text-align:right'>").append(TextFormatUtils.formatVnd(lineNet)).append("</td>")
                     .append("<td style='text-align:center'>").append(oi.getVatRate().stripTrailingZeros().toPlainString()).append("%</td>")
-                    .append("<td style='text-align:right'>").append(formatVnd(lineVat)).append("</td>")
-                    .append("<td style='text-align:right;font-weight:600'>").append(formatVnd(lineGross)).append("</td>")
+                    .append("<td style='text-align:right'>").append(TextFormatUtils.formatVnd(lineVat)).append("</td>")
+                    .append("<td style='text-align:right;font-weight:600'>").append(TextFormatUtils.formatVnd(lineGross)).append("</td>")
                     .append("</tr>");
         }
 
@@ -421,21 +422,21 @@ public class VatInvoiceService {
                 </body>
                 </html>
                 """.formatted(
-                escapeHtml(inv.getInvoiceNumber()),
-                escapeHtml(inv.getInvoiceTemplateCode()),
-                escapeHtml(inv.getInvoiceSeries()),
-                escapeHtml(inv.getInvoiceNumber()),
-                escapeHtml(inv.getTaxAuthorityCode()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceNumber()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceTemplateCode()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceSeries()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceNumber()),
+                TextFormatUtils.escapeHtml(inv.getTaxAuthorityCode()),
                 issuedTime,
-                escapeHtml(inv.getBuyerCompanyName()),
-                escapeHtml(inv.getBuyerTaxCode()),
-                escapeHtml(inv.getBuyerAddress()),
-                escapeHtml(order.getOrderCode()),
+                TextFormatUtils.escapeHtml(inv.getBuyerCompanyName()),
+                TextFormatUtils.escapeHtml(inv.getBuyerTaxCode()),
+                TextFormatUtils.escapeHtml(inv.getBuyerAddress()),
+                TextFormatUtils.escapeHtml(order.getOrderCode()),
                 rowsHtml,
-                formatVnd(inv.getAmountBeforeVat()),
-                formatVnd(inv.getTotalVatAmount()),
-                formatVnd(inv.getTotalAmountWithVat()),
-                escapeHtml(inv.getTaxAuthorityCode())
+                TextFormatUtils.formatVnd(inv.getAmountBeforeVat()),
+                TextFormatUtils.formatVnd(inv.getTotalVatAmount()),
+                TextFormatUtils.formatVnd(inv.getTotalAmountWithVat()),
+                TextFormatUtils.escapeHtml(inv.getTaxAuthorityCode())
         );
     }
 
@@ -482,16 +483,16 @@ public class VatInvoiceService {
                   </DLHDon>
                 </HDon>
                 """.formatted(
-                escapeHtml(inv.getInvoiceTemplateCode()),
-                escapeHtml(inv.getInvoiceSeries()),
-                escapeHtml(inv.getInvoiceNumber()),
-                escapeHtml(inv.getTaxAuthorityCode()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceTemplateCode()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceSeries()),
+                TextFormatUtils.escapeHtml(inv.getInvoiceNumber()),
+                TextFormatUtils.escapeHtml(inv.getTaxAuthorityCode()),
                 inv.getIssuedAt() != null ? inv.getIssuedAt().toString() : Instant.now().toString(),
-                escapeHtml(order.getOrderCode()),
-                escapeHtml(inv.getBuyerCompanyName()),
-                escapeHtml(inv.getBuyerTaxCode()),
-                escapeHtml(inv.getBuyerAddress()),
-                escapeHtml(inv.getReceiverEmail()),
+                TextFormatUtils.escapeHtml(order.getOrderCode()),
+                TextFormatUtils.escapeHtml(inv.getBuyerCompanyName()),
+                TextFormatUtils.escapeHtml(inv.getBuyerTaxCode()),
+                TextFormatUtils.escapeHtml(inv.getBuyerAddress()),
+                TextFormatUtils.escapeHtml(inv.getReceiverEmail()),
                 inv.getAmountBeforeVat().toPlainString(),
                 inv.getTotalVatAmount().toPlainString(),
                 inv.getTotalAmountWithVat().toPlainString()
@@ -682,18 +683,5 @@ public class VatInvoiceService {
                 .errorMessage(inv.getErrorMessage())
                 .createdAt(inv.getCreatedAt())
                 .build();
-    }
-
-    private static String formatVnd(BigDecimal val) {
-        if (val == null) return "0";
-        return String.format(Locale.US, "%,d", val.setScale(0, RoundingMode.HALF_UP).longValue()).replace(',', '.');
-    }
-
-    private static String escapeHtml(String s) {
-        if (s == null) return "";
-        return s.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
     }
 }

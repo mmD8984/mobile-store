@@ -101,6 +101,10 @@ public class StoreService {
     }
 
     public StoreResponse toStoreResponse(Store s) {
+        return mapStoreToResponse(s);
+    }
+
+    public static StoreResponse mapStoreToResponse(Store s) {
         return StoreResponse.builder()
                 .id(s.getId())
                 .code(s.getCode())

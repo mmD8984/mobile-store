@@ -5,6 +5,7 @@ import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
 import com.mobileshop.backend.util.ImeiValidator;
+import com.mobileshop.backend.util.TextFormatUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -561,9 +562,7 @@ public class StockTransferService {
     public StockTransferDto cancelTransfer(User actor, Long transferId, String reason) {
         StockTransfer t = stockTransferRepository.findByIdForUpdate(transferId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu điều chuyển #" + transferId));
-        if (actor.getRole() == Role.STAFF) {
-            storeScopeGuard.assertCanAccessStore(actor, t.getFromStore().getId());
-        }
+        storeScopeGuard.assertCanAccessStore(actor, t.getFromStore().getId());
 
         if (!"PENDING".equals(t.getStatus()) && !"TRANSFER_HOLD".equals(t.getStatus())) {
             throw new AppException(HttpStatus.CONFLICT, "CANNOT_CANCEL_TRANSFER",
@@ -626,10 +625,11 @@ public class StockTransferService {
                     : item.getSerials().stream().map(TransferSerialDto::getSerialNumber).collect(Collectors.joining(", "));
             rows.append("<tr>")
                     .append("<td style='text-align:center'>").append(idx++).append("</td>")
-                    .append("<td>").append(item.getProductName()).append(" - ").append(item.getSkuName())
-                    .append("<br/><small>Mã SKU: ").append(item.getSkuCode()).append("</small></td>")
+                    .append("<td>").append(TextFormatUtils.escapeHtml(item.getProductName()))
+                    .append(" - ").append(TextFormatUtils.escapeHtml(item.getSkuName()))
+                    .append("<br/><small>Mã SKU: ").append(TextFormatUtils.escapeHtml(item.getSkuCode())).append("</small></td>")
                     .append("<td style='text-align:center;font-weight:bold'>").append(item.getRequestedQuantity()).append("</td>")
-                    .append("<td style='font-family:monospace;font-size:12px'>").append(imeis).append("</td>")
+                    .append("<td style='font-family:monospace;font-size:12px'>").append(TextFormatUtils.escapeHtml(imeis)).append("</td>")
                     .append("</tr>");
         }
 
@@ -673,11 +673,13 @@ public class StockTransferService {
                 </body>
                 </html>
                 """.formatted(
-                dto.getTransferCode(),
-                dto.getTransferCode(),
-                dto.getStatus(),
-                dto.getFromStoreName(), dto.getFromStoreAddress(),
-                dto.getToStoreName(), dto.getToStoreAddress(),
+                TextFormatUtils.escapeHtml(dto.getTransferCode()),
+                TextFormatUtils.escapeHtml(dto.getTransferCode()),
+                TextFormatUtils.escapeHtml(dto.getStatus()),
+                TextFormatUtils.escapeHtml(dto.getFromStoreName()),
+                TextFormatUtils.escapeHtml(dto.getFromStoreAddress()),
+                TextFormatUtils.escapeHtml(dto.getToStoreName()),
+                TextFormatUtils.escapeHtml(dto.getToStoreAddress()),
                 rows
         );
     }

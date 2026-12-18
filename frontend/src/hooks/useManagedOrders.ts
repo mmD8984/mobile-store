@@ -237,7 +237,7 @@ export function useManagedOrders({ lockedStoreId }: UseManagedOrdersOptions = {}
         setActionBusy(false);
       }
     },
-    [selectedOrder, showToast, loadOrders]
+    [selectedOrder, showToast, reloadOrdersSilently]
   );
 
   const confirmInStoreCashPayment = useCallback(

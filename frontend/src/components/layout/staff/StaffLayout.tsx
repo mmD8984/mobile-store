@@ -68,7 +68,7 @@ const STAFF_NAV_ITEMS = [
 export const StaffLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, welcomePortalActive, dismissWelcomePortal } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { stores, fetchCatalog } = useCatalogStore();
   const { theme, toggleTheme, showToast } = useUiStore();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -80,12 +80,6 @@ export const StaffLayout: React.FC = () => {
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!welcomePortalActive) return;
-    const t = setTimeout(() => dismissWelcomePortal(), 800);
-    return () => clearTimeout(t);
-  }, [welcomePortalActive, dismissWelcomePortal]);
 
   const assignedStore =
     stores.find((s) => s.id === user?.storeId) || null;

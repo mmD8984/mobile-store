@@ -14,6 +14,8 @@ import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.OtpRequestRepository;
 import com.mobileshop.backend.repository.StoreRepository;
 import com.mobileshop.backend.repository.UserRepository;
+import com.mobileshop.backend.util.OtpProviderUtils;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,10 +32,10 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -41,7 +43,6 @@ public class AuthService {
 
     private static final List<String> GOOGLE_ISSUERS =
             List.of("https://accounts.google.com", "accounts.google.com");
-    private static final String LEGACY_DEV_SUB_PREFIX = "google-dev-";
 
     private final UserRepository userRepository;
     private final OtpRequestRepository otpRequestRepository;
@@ -52,20 +53,20 @@ public class AuthService {
     private final TurnstileService turnstileService;
     private final StoreRepository storeRepository;
 
-    @Value("${otp.provider:MOCK_OTP}")
-    private String configuredOtpProvider;
+    @Value("${otp.login-provider:}")
+    private String configuredLoginOtpProvider = "";
 
     @Value("${otp.expiry-minutes:5}")
-    private int otpExpiryMinutes;
+    private int otpExpiryMinutes = 5;
 
     @Value("${otp.max-attempts:5}")
-    private int otpMaxAttempts;
+    private int otpMaxAttempts = 5;
 
     @Value("${otp.resend-cooldown-seconds:60}")
-    private int resendCooldownSeconds;
+    private int resendCooldownSeconds = 60;
 
     @Value("${otp.max-daily-per-ip:5}")
-    private int maxDailyOtpPerIp;
+    private int maxDailyOtpPerIp = 5;
 
     @Value("${google.client-id:}")
     private String googleClientId;
@@ -77,20 +78,6 @@ public class AuthService {
     private volatile GoogleIdTokenVerifier customGoogleVerifier;
 
     private record GoogleUserProfile(String sub, String email, String fullName, String pictureUrl) {}
-
-    /**
-     * Constructor phục vụ tương thích ngược với bộ kiểm thử đơn vị hiện có của CN 01.
-     */
-    public AuthService(
-            UserRepository userRepository,
-            OtpRequestRepository otpRequestRepository,
-            List<OtpProvider> otpProviders,
-            JwtService jwtService,
-            PasswordEncoder passwordEncoder,
-            Environment environment
-    ) {
-        this(userRepository, otpRequestRepository, otpProviders, jwtService, passwordEncoder, environment, null, null);
-    }
 
     @Autowired
     public AuthService(
@@ -123,7 +110,7 @@ public class AuthService {
 
     @Transactional
     public void sendPhoneOtp(SendOtpRequest request, String ipAddress) {
-        String phone = request.getPhoneNumber().trim();
+        String phone = PhoneNumberUtils.normalizeVietnamMobile(request != null ? request.getPhoneNumber() : null);
         Instant now = Instant.now();
 
         // 0. CN 44: Xác minh Cloudflare Turnstile trước khi cho phép sinh & gửi OTP
@@ -136,11 +123,12 @@ public class AuthService {
         Optional<OtpRequest> latestOtpOpt = otpRequestRepository
                 .findTopByPhoneNumberAndPurposeOrderByCreatedAtDesc(phone, OtpPurpose.LOGIN);
 
+        int cooldown = resendCooldownSeconds > 0 ? resendCooldownSeconds : 60;
         if (latestOtpOpt.isPresent()) {
             Instant lastCreatedAt = latestOtpOpt.get().getCreatedAt();
             long secondsElapsed = Duration.between(lastCreatedAt, now).getSeconds();
-            if (secondsElapsed < resendCooldownSeconds) {
-                long waitSeconds = resendCooldownSeconds - secondsElapsed;
+            if (secondsElapsed < cooldown) {
+                long waitSeconds = cooldown - secondsElapsed;
                 throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "OTP_COOLDOWN",
                         "Vui lòng đợi " + waitSeconds + " giây nữa trước khi yêu cầu gửi lại mã OTP.");
             }
@@ -153,7 +141,7 @@ public class AuthService {
                     "Số điện thoại này đã yêu cầu OTP quá 5 lần trong 10 phút. Vui lòng thử lại sau.");
         }
 
-        // 3. CN 44 Bước 3: Tối đa 5 OTP / ngày (24h) trên cùng 1 địa chỉ IP hoặc thiết bị
+        // 3. CN 44 Bước 3: Kiểm tra độc lập CẢ thiết bị VÀ địa chỉ IP (tối đa 5 OTP / ngày) để tránh lách qua đổi fingerprint
         int dailyLimit = maxDailyOtpPerIp > 0 ? maxDailyOtpPerIp : 5;
         String cleanDeviceFp = request.getDeviceFingerprint() != null && !request.getDeviceFingerprint().isBlank()
                 ? request.getDeviceFingerprint().trim()
@@ -165,46 +153,59 @@ public class AuthService {
                 throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "OTP_DEVICE_DAILY_LIMIT",
                         "Thiết bị này đã vượt quá giới hạn " + dailyLimit + " lần nhận mã xác thực trong ngày.");
             }
-        } else if (ipAddress != null && !ipAddress.isBlank()) {
+        }
+        String cleanIp = (ipAddress != null && !ipAddress.isBlank()) ? ipAddress.trim() : null;
+        if (cleanIp != null) {
             long ipDailyCount = otpRequestRepository.countByIpAddressAndCreatedAtAfter(
-                    ipAddress.trim(), now.minusSeconds(86400));
+                    cleanIp, now.minusSeconds(86400));
             if (ipDailyCount >= dailyLimit) {
                 throw new AppException(HttpStatus.TOO_MANY_REQUESTS, "OTP_IP_DAILY_LIMIT",
                         "Địa chỉ mạng này đã vượt quá giới hạn " + dailyLimit + " lần nhận mã xác thực trong ngày.");
             }
         }
 
-        // 4. Sinh mã OTP 6 chữ số ngẫu nhiên & băm BCrypt
-        String otpCode = String.format("%06d", secureRandom.nextInt(1_000_000));
-        String otpHash = passwordEncoder.encode(otpCode);
+        // 4. Sinh mã OTP 6 chữ số ngẫu nhiên an toàn bằng SecureRandom
+        String generatedOtp = String.format("%06d", secureRandom.nextInt(1_000_000));
 
-        // 5. Chọn Strategy gửi OTP (MOCK_OTP cho DEV, SPEED_SMS bắt buộc cho PROD)
+        // 5. Chọn Strategy gửi OTP cho đăng nhập (chỉ chấp nhận dev_mode hoặc TWILIO_VERIFY; prod bắt buộc TWILIO_VERIFY)
         OtpProvider provider = resolveOtpProvider();
 
-        // 6. Lưu bản ghi OTP vào bảng otp_requests (email = NULL đối với tài khoản SĐT)
+        // 6. Gửi OTP qua cổng dịch vụ trước khi vô hiệu hóa OTP cũ & lưu bản ghi mới
+        boolean externalVerification = provider.usesExternalVerification();
+        String otpHash;
+        if (externalVerification) {
+            provider.dispatchOtp(phone, generatedOtp, "SMS");
+            otpHash = OtpProviderUtils.EXTERNAL_OTP_HASH_PREFIX + provider.getProviderCode() + ":" + UUID.randomUUID();
+        } else {
+            String effectiveOtp = provider.dispatchOtp(phone, generatedOtp, "SMS");
+            otpHash = passwordEncoder.encode(effectiveOtp);
+        }
+
+        // 7. Vô hiệu hóa mọi OTP đăng nhập cũ chưa sử dụng của SĐT này, sau đó lưu bản ghi mới
+        otpRequestRepository.invalidateActiveOtpsByPhoneAndPurpose(phone, OtpPurpose.LOGIN);
+
+        int expiryMins = otpExpiryMinutes > 0 ? otpExpiryMinutes : 5;
+        short maxAttempts = (short) (otpMaxAttempts > 0 ? otpMaxAttempts : 5);
         OtpRequest otpRequest = OtpRequest.builder()
                 .phoneNumber(phone)
                 .email(null)
                 .purpose(OtpPurpose.LOGIN)
                 .otpHash(otpHash)
                 .provider(provider.getProviderCode())
-                .ipAddress(ipAddress)
+                .ipAddress(cleanIp)
                 .deviceFingerprint(cleanDeviceFp)
                 .turnstileVerified(turnstileVerified)
                 .attemptCount((short) 0)
-                .maxAttempts((short) otpMaxAttempts)
+                .maxAttempts(maxAttempts)
                 .isUsed(false)
-                .expiresAt(now.plusSeconds((long) otpExpiryMinutes * 60))
+                .expiresAt(now.plusSeconds((long) expiryMins * 60))
                 .build();
         otpRequestRepository.save(otpRequest);
-
-        // 7. Thực thi gửi OTP qua Strategy Pattern
-        provider.sendOtp(phone, otpCode, "SMS");
     }
 
     @Transactional(noRollbackFor = AppException.class)
     public AuthResponse verifyPhoneOtp(VerifyOtpRequest request) {
-        String phone = request.getPhoneNumber().trim();
+        String phone = PhoneNumberUtils.normalizeVietnamMobile(request != null ? request.getPhoneNumber() : null);
         String otpCode = request.getOtpCode().trim();
         Instant now = Instant.now();
 
@@ -223,7 +224,19 @@ public class AuthService {
                     "Mã OTP này đã bị khóa do nhập sai quá " + otpRequest.getMaxAttempts() + " lần liên tiếp. Vui lòng yêu cầu mã mới.");
         }
 
-        if (!passwordEncoder.matches(otpCode, otpRequest.getOtpHash())) {
+        String storedOtpHash = otpRequest.getOtpHash();
+        boolean matched;
+        if (storedOtpHash != null && storedOtpHash.startsWith(OtpProviderUtils.EXTERNAL_OTP_HASH_PREFIX)) {
+            String remainder = storedOtpHash.substring(OtpProviderUtils.EXTERNAL_OTP_HASH_PREFIX.length());
+            int sepIdx = remainder.indexOf(':');
+            String extProviderCode = sepIdx > 0 ? remainder.substring(0, sepIdx) : remainder;
+            OtpProvider externalProvider = OtpProviderUtils.resolveExternalProviderByCode(otpProviders, extProviderCode);
+            matched = externalProvider.verifyExternalOtp(phone, otpCode);
+        } else {
+            matched = passwordEncoder.matches(otpCode, storedOtpHash);
+        }
+
+        if (!matched) {
             short newAttempts = (short) (otpRequest.getAttemptCount() + 1);
             otpRequest.setAttemptCount(newAttempts);
             otpRequestRepository.save(otpRequest);
@@ -242,6 +255,10 @@ public class AuthService {
         otpRequest.setVerifiedAt(now);
         otpRequestRepository.save(otpRequest);
 
+        return completePhoneLogin(phone, now);
+    }
+
+    private AuthResponse completePhoneLogin(String phone, Instant now) {
         User user = userRepository.findByPhoneNumber(phone)
                 .orElseGet(() -> {
                     log.info("[CN 01] Tự động tạo tài khoản CUSTOMER SĐT độc lập mới: {}", phone);
@@ -354,7 +371,6 @@ public class AuthService {
         String existingSub = existingEmailUser.getGoogleSub();
         boolean hasVerifiedDifferentGoogleSub = existingSub != null
                 && !existingSub.isBlank()
-                && !existingSub.startsWith(LEGACY_DEV_SUB_PREFIX)
                 && !existingSub.equals(googleSub);
 
         if (hasVerifiedDifferentGoogleSub) {
@@ -423,23 +439,7 @@ public class AuthService {
     // =========================================================================
 
     private OtpProvider resolveOtpProvider() {
-        boolean isProd = isProdEnvironment();
-        String targetCode = isProd ? "SPEED_SMS" : configuredOtpProvider;
-
-        if (isProd && "MOCK_OTP".equalsIgnoreCase(targetCode)) {
-            throw new AppException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Chặn bảo mật: Môi trường Production bắt buộc sử dụng SPEED_SMS!");
-        }
-
-        return otpProviders.stream()
-                .filter(p -> p.getProviderCode().equalsIgnoreCase(targetCode))
-                .findFirst()
-                .orElseThrow(() -> new AppException(HttpStatus.INTERNAL_SERVER_ERROR,
-                        "Không tìm thấy cấu hình OtpProvider: " + targetCode));
-    }
-
-    private boolean isProdEnvironment() {
-        return Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        return OtpProviderUtils.resolveSmsProvider(otpProviders, environment, configuredLoginOtpProvider);
     }
 
     private void validateAccountActive(User user) {
@@ -500,7 +500,6 @@ public class AuthService {
 
         String[] jwtParts = idTokenString.split("\\.");
         if (idTokenString.contains("@")
-                || idTokenString.startsWith("MOCK_GOOGLE:")
                 || jwtParts.length != 3
                 || jwtParts[0].isBlank()
                 || jwtParts[1].isBlank()

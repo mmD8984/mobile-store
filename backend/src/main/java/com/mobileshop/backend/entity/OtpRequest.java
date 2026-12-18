@@ -35,7 +35,7 @@ public class OtpRequest {
 
     @Column(name = "provider", length = 30, nullable = false)
     @Builder.Default
-    private String provider = "MOCK_OTP";
+    private String provider = "dev_mode";
 
     @Column(name = "ip_address", length = 45)
     private String ipAddress;

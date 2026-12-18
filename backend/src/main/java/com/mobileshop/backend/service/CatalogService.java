@@ -20,8 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -39,8 +37,6 @@ public class CatalogService {
 
     private static final Pattern SAFE_JSONB_KEY_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{1,50}$");
     private static final Pattern INTEGER_LITERAL_PATTERN = Pattern.compile("^-?\\d{1,12}$");
-    private static final DateTimeFormatter REVIEW_DATE_FMT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
 
     private final ProductRepository productRepository;
     private final ProductSkuRepository productSkuRepository;
@@ -52,8 +48,6 @@ public class CatalogService {
     private final AccessoryDeviceCompatibilityRepository compatibilityRepository;
     private final CrossSellComboRepository crossSellComboRepository;
     private final FlashSaleItemRepository flashSaleItemRepository;
-    private final ProductReviewRepository productReviewRepository;
-    private final ProductReviewMediaRepository productReviewMediaRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -250,50 +244,26 @@ public class CatalogService {
         if (baseSalePrice == null || discountValue == null) {
             return baseSalePrice != null ? baseSalePrice : BigDecimal.ZERO;
         }
+        String normalizedType = discountType != null ? discountType.trim() : "PERCENTAGE";
         BigDecimal result;
-        if ("PERCENTAGE".equalsIgnoreCase(discountType)) {
+        if ("PERCENTAGE".equalsIgnoreCase(normalizedType)) {
             BigDecimal pct = discountValue.min(new BigDecimal("100")).max(BigDecimal.ZERO);
             BigDecimal discount = baseSalePrice.multiply(pct)
                     .divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
             result = baseSalePrice.subtract(discount);
-        } else if ("FIXED_AMOUNT".equalsIgnoreCase(discountType)) {
+        } else if ("FIXED_AMOUNT".equalsIgnoreCase(normalizedType)) {
             result = baseSalePrice.subtract(discountValue);
-        } else if ("COMBO_PRICE".equalsIgnoreCase(discountType)) {
+        } else if ("COMBO_PRICE".equalsIgnoreCase(normalizedType)) {
             result = discountValue;
         } else {
             result = baseSalePrice;
         }
-        return result.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        return result.max(BigDecimal.ZERO).min(baseSalePrice).setScale(2, RoundingMode.HALF_UP);
     }
 
     // =========================================================================
-    // CÁC PHƯƠNG THỨC TRA CỨU & PHÂN TRANG DƯỚI POSTGRESQL (TƯƠNG THÍCH NGƯỢC + MỞ RỘNG)
+    // CÁC PHƯƠNG THỨC TRA CỨU & PHÂN TRANG DƯỚI POSTGRESQL
     // =========================================================================
-
-    public List<ProductResponse> getProducts(
-            String keyword,
-            String productType,
-            String brandName,
-            String categorySlug,
-            BigDecimal minPrice,
-            BigDecimal maxPrice,
-            String sortBy
-    ) {
-        return getProducts(keyword, productType, brandName, categorySlug, minPrice, maxPrice, null, sortBy);
-    }
-
-    public List<ProductResponse> getProducts(
-            String keyword,
-            String productType,
-            String brandName,
-            String categorySlug,
-            BigDecimal minPrice,
-            BigDecimal maxPrice,
-            Boolean inStock,
-            String sortBy
-    ) {
-        return getProducts(keyword, productType, brandName, categorySlug, minPrice, maxPrice, inStock, null, Map.of(), sortBy);
-    }
 
     public List<ProductResponse> getProducts(
             String keyword,
@@ -313,25 +283,6 @@ public class CatalogService {
                 sortBy, 1, 500
         );
         return res.getItems();
-    }
-
-    public PagedProductResult getProductsPaged(
-            String keyword,
-            String productType,
-            String brandName,
-            String categorySlug,
-            BigDecimal minPrice,
-            BigDecimal maxPrice,
-            Boolean inStock,
-            String sortBy,
-            int page,
-            int size
-    ) {
-        return getProductsPaged(
-                keyword, productType, brandName, categorySlug,
-                minPrice, maxPrice, inStock, null, Map.of(),
-                sortBy, page, size
-        );
     }
 
     public PagedProductResult getProductsPaged(
@@ -697,53 +648,6 @@ public class CatalogService {
         Long totalStock = storeInventoryRepository.sumAvailableQuantityByProductId(product.getId());
 
         return toProductResponse(product, skus, images, compatibleDevices, totalStock != null ? totalStock : 0L);
-    }
-
-    public List<ProductReviewResponse> getApprovedReviews(Long productId) {
-        List<ProductReview> reviews = productReviewRepository.findApprovedByProductId(productId);
-        if (reviews.isEmpty()) {
-            return List.of();
-        }
-        List<Long> reviewIds = reviews.stream().map(ProductReview::getId).toList();
-        Map<Long, List<ProductReviewResponse.ReviewMediaDto>> mediaByReviewId =
-                productReviewMediaRepository.findByReviewIdInOrderByDisplayOrderAscIdAsc(reviewIds)
-                        .stream()
-                        .collect(Collectors.groupingBy(
-                                ProductReviewMedia::getReviewId,
-                                Collectors.mapping(m -> ProductReviewResponse.ReviewMediaDto.builder()
-                                        .id(m.getId())
-                                        .mediaType(m.getMediaType())
-                                        .mediaUrl(m.getMediaUrl())
-                                        .thumbnailUrl(m.getThumbnailUrl())
-                                        .displayOrder(m.getDisplayOrder())
-                                        .build(), Collectors.toList())
-                        ));
-
-        return reviews.stream()
-                .map(r -> ProductReviewResponse.builder()
-                        .id(r.getId())
-                        .productId(r.getProductId())
-                        .productName(r.getSku().getProduct().getName())
-                        .productSlug(r.getSku().getProduct().getSlug())
-                        .skuId(r.getSku().getId())
-                        .skuName(r.getSku().getName())
-                        .orderId(r.getOrderId())
-                        .orderItemId(r.getOrderItemId())
-                        .userId(r.getUser().getId())
-                        .userFullName(r.getUser().getFullName())
-                        .rating(r.getRating())
-                        .content(r.getContent())
-                        .isVerifiedPurchase(r.getIsVerifiedPurchase())
-                        .isEdited(r.getIsEdited())
-                        .editCount(r.getEditCount())
-                        .helpfulCount(r.getHelpfulCount())
-                        .reportedCount(r.getReportedCount())
-                        .moderationStatus(r.getModerationStatus())
-                        .media(mediaByReviewId.getOrDefault(r.getId(), List.of()))
-                        .createdAt(r.getCreatedAt() != null ? REVIEW_DATE_FMT.format(r.getCreatedAt()) : null)
-                        .updatedAt(r.getUpdatedAt() != null ? REVIEW_DATE_FMT.format(r.getUpdatedAt()) : null)
-                        .build())
-                .toList();
     }
 
     public Set<Long> resolveCategoryFilterIds(String categorySlug) {

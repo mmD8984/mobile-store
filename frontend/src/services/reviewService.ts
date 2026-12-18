@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, resolveUploadUrl } from './apiClient';
 import { ApiResponse } from '@/types/models';
 
 export interface ReviewMediaItem {
@@ -68,20 +68,7 @@ export interface EligibleOrderItemForReview {
   completedAt?: string;
 }
 
-const resolveUploadUrl = (rawUrl: string): string => {
-  if (rawUrl && rawUrl.startsWith('/uploads/')) {
-    const apiOrigin = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(
-      /\/api\/v1\/?$/,
-      ''
-    );
-    return `${apiOrigin}${rawUrl}`;
-  }
-  return rawUrl;
-};
-
 export const reviewService = {
-  resolveUploadUrl,
-
   async getProductReviews(
     productId: number,
     params?: {

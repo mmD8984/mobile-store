@@ -14,8 +14,6 @@ public interface ProductReviewRepository extends JpaRepository<ProductReview, Lo
 
     boolean existsByUser_IdAndOrderItemId(Long userId, Long orderItemId);
 
-    Optional<ProductReview> findByUser_IdAndOrderItemId(Long userId, Long orderItemId);
-
     @Query("""
             SELECT r FROM ProductReview r
             JOIN FETCH r.sku s

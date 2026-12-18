@@ -17,8 +17,6 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
 
     Optional<PaymentTransaction> findTopByOrderIdOrderByCreatedAtDescIdDesc(Long orderId);
 
-    Optional<PaymentTransaction> findByTransactionCode(String transactionCode);
-
     Optional<PaymentTransaction> findByGatewayTransactionId(String gatewayTransactionId);
 
     boolean existsByGatewayTransactionId(String gatewayTransactionId);

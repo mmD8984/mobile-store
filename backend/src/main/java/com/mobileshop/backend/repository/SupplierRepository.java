@@ -9,8 +9,6 @@ import java.util.List;
 @Repository
 public interface SupplierRepository extends JpaRepository<Supplier, Long> {
 
-    List<Supplier> findAllByOrderByIdAsc();
-
     List<Supplier> findByIsActiveTrueOrderByIdAsc();
 
     boolean existsByCodeIgnoreCase(String code);

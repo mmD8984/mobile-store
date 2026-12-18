@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface StockTransferSerialRepository extends JpaRepository<StockTransferSerial, Long> {
@@ -20,14 +19,4 @@ public interface StockTransferSerialRepository extends JpaRepository<StockTransf
             ORDER BY sts.id ASC
             """)
     List<StockTransferSerial> findByStockTransferItemIdInWithSerial(@Param("itemIds") Collection<Long> itemIds);
-
-    @Query("""
-            SELECT sts FROM StockTransferSerial sts
-            JOIN FETCH sts.serial ps
-            WHERE sts.stockTransferItemId = :itemId AND ps.serialNumber = :serialNumber
-            """)
-    Optional<StockTransferSerial> findByItemIdAndSerialNumber(
-            @Param("itemId") Long itemId,
-            @Param("serialNumber") String serialNumber
-    );
 }

@@ -6,13 +6,10 @@ import com.mobileshop.backend.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/notifications")
@@ -60,19 +57,6 @@ public class NotificationController {
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .status(200)
                 .message("Đã đánh dấu đọc toàn bộ thông báo.")
-                .build());
-    }
-
-    @PostMapping("/push-subscriptions")
-    @Operation(summary = "4. Đăng ký thiết bị nhận thông báo đẩy PWA Web Push")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> registerPush(
-            @AuthenticationPrincipal User currentUser,
-            @Valid @RequestBody NotificationService.RegisterPushSubscriptionRequest request
-    ) {
-        return ResponseEntity.ok(ApiResponse.<Map<String, Object>>builder()
-                .status(200)
-                .message("Đăng ký nhận thông báo đẩy thành công.")
-                .data(notificationService.registerPushSubscription(currentUser, request))
                 .build());
     }
 }

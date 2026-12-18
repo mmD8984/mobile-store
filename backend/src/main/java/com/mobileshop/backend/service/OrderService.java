@@ -5,6 +5,7 @@ import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
 import com.mobileshop.backend.util.ImeiValidator;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -848,13 +849,10 @@ public class OrderService {
         String rName = req.getRecipientName() != null && !req.getRecipientName().isBlank()
                 ? req.getRecipientName().trim()
                 : currentUser.getFullName();
-        String rPhone = req.getRecipientPhone() != null && !req.getRecipientPhone().isBlank()
+        String rPhoneRaw = req.getRecipientPhone() != null && !req.getRecipientPhone().isBlank()
                 ? req.getRecipientPhone().trim()
                 : currentUser.getPhoneNumber();
-        if (rPhone == null || !rPhone.matches("^0[0-9]{9}$")) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_RECIPIENT_PHONE",
-                    "Vui lòng nhập Số điện thoại liên hệ nhận máy hợp lệ (10 chữ số bắt đầu bằng 0).");
-        }
+        String rPhone = PhoneNumberUtils.normalizeVietnamMobile(rPhoneRaw);
 
         return createSingleStoreOrderInternal(
                 currentUser,
@@ -2784,7 +2782,6 @@ public class OrderService {
         }
 
         String rName = req.getRecipientName() != null ? req.getRecipientName().trim() : "";
-        String rPhone = req.getRecipientPhone() != null ? req.getRecipientPhone().trim() : "";
         String prov = req.getProvince() != null && !req.getProvince().isBlank() ? req.getProvince().trim() : "TP. Hồ Chí Minh";
         String dist = req.getDistrict() != null && !req.getDistrict().isBlank() ? req.getDistrict().trim() : "Quận 1";
         String ward = req.getWard() != null && !req.getWard().isBlank() ? req.getWard().trim() : "Phường Bến Nghé";
@@ -2794,10 +2791,7 @@ public class OrderService {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_RECIPIENT_NAME",
                     "Vui lòng chọn địa chỉ từ Sổ địa chỉ hoặc nhập Họ tên người nhận hợp lệ.");
         }
-        if (!rPhone.matches("^0[0-9]{9}$")) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_RECIPIENT_PHONE",
-                    "Số điện thoại người nhận phải gồm đúng 10 chữ số bắt đầu bằng 0.");
-        }
+        String rPhone = PhoneNumberUtils.normalizeVietnamMobile(req.getRecipientPhone());
         if (street.length() < 3) {
             throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_SHIPPING_ADDRESS",
                     "Vui lòng nhập địa chỉ giao hàng chi tiết.");
@@ -2896,10 +2890,6 @@ public class OrderService {
         boolean supportsQr = "VIETQR".equals(order.getPaymentMethod()) || isClickAndCollectPayAtStore(order);
         boolean unpaid = Set.of("UNPAID", "PENDING").contains(order.getPaymentStatus());
         return supportsQr && unpaid && !isOrderExpiredForPayment(order, now);
-    }
-
-    public String getVietqrBankId() {
-        return vietqrBankId;
     }
 
     public String getVietqrAccountNo() {

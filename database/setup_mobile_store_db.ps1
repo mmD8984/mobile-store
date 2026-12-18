@@ -80,9 +80,9 @@ $MvnCmd = Join-Path $BackendDir "mvnw.cmd"
 
 if (-not $HasFlyway -and $TableCount -gt 0) {
     Write-Host "  -> Phát hiện Database hiện có ($TableCount bảng) từng chạy migration thủ công (chưa có flyway_schema_history)." -ForegroundColor Yellow
-    Write-Host "  -> Đang đối chiếu schema & dữ liệu thực tế với mốc V1..V10 trước khi thiết lập Baseline..." -ForegroundColor Yellow
+    Write-Host "  -> Đang đối chiếu schema & dữ liệu thực tế với mốc V10..V13 trước khi thiết lập Baseline..." -ForegroundColor Yellow
 
-    $VerifyV10Sql = @"
+    $VerifySchemaSql = @"
 SELECT
     (SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE') || '|' ||
     (SELECT count(*) FROM information_schema.views WHERE table_schema='public') || '|' ||
@@ -90,9 +90,12 @@ SELECT
     (SELECT count(*) FROM information_schema.columns WHERE table_name='order_items' AND column_name='sku_code_snapshot') || '|' ||
     (SELECT count(*) FROM product_images) || '|' ||
     (SELECT count(*) FROM information_schema.columns WHERE table_name='products' AND column_name='highlights') || '|' ||
-    (SELECT count(*) FROM products WHERE length(coalesce(description,'')) > 200);
+    (SELECT count(*) FROM products WHERE length(coalesce(description,'')) > 200) || '|' ||
+    (SELECT count(*) FROM information_schema.columns WHERE table_name='orders' AND column_name='pickup_code') || '|' ||
+    (SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name='sepay_webhook_events') || '|' ||
+    (SELECT count(*) FROM pg_constraint WHERE conname='chk_orders_payment_method' AND pg_get_constraintdef(oid) NOT LIKE '%VNPAY%');
 "@
-    $VerifyRaw = (& $PsqlCmd -h $DbHost -p $DbPort -U $DbUser -d $DbName -t -A -c $VerifyV10Sql).Trim()
+    $VerifyRaw = (& $PsqlCmd -h $DbHost -p $DbPort -U $DbUser -d $DbName -t -A -c $VerifySchemaSql).Trim()
     $V = $VerifyRaw.Split("|")
     $VTables = [int]$V[0]
     $VViews = [int]$V[1]
@@ -101,10 +104,33 @@ SELECT
     $V8Images = [int]$V[4]
     $HasV9 = [int]$V[5] -ge 1
     $V10Descs = [int]$V[6]
+    $HasV11 = [int]$V[7] -ge 1
+    $HasV12 = [int]$V[8] -ge 1
+    $HasV13 = [int]$V[9] -ge 1
 
-    if ($VTables -eq 45 -and $VViews -eq 3 -and $HasV6 -and $HasV7 -and $V8Images -ge 700 -and $HasV9 -and $V10Descs -ge 95) {
-        Write-Host "  -> XÁC MINH THÀNH CÔNG: Schema khớp chính xác phiên bản V10 (45 bảng, 3 views, $V8Images ảnh, $V10Descs mô tả chi tiết)." -ForegroundColor Green
-        Write-Host "  -> Thiết lập Flyway Baseline tại phiên bản 10..." -ForegroundColor Cyan
+    $BaselineVersion = $null
+    $BaselineDescription = $null
+    $IsBaseV10 = ($VTables -ge 45 -and $VViews -eq 3 -and $HasV6 -and $HasV7 -and $V8Images -ge 700 -and $HasV9 -and $V10Descs -ge 95)
+
+    if ($IsBaseV10) {
+        if ($VTables -ge 46 -and $HasV11 -and $HasV12 -and $HasV13) {
+            $BaselineVersion = "13"
+            $BaselineDescription = "Verified existing database at V13"
+        } elseif ($VTables -ge 46 -and $HasV11 -and $HasV12) {
+            $BaselineVersion = "12"
+            $BaselineDescription = "Verified existing database at V12"
+        } elseif ($VTables -eq 45 -and $HasV11 -and -not $HasV12) {
+            $BaselineVersion = "11"
+            $BaselineDescription = "Verified existing database at V11"
+        } elseif ($VTables -eq 45 -and -not $HasV12) {
+            $BaselineVersion = "10"
+            $BaselineDescription = "Verified existing database at V10"
+        }
+    }
+
+    if ($BaselineVersion) {
+        Write-Host "  -> XÁC MINH THÀNH CÔNG: Schema khớp phiên bản V$BaselineVersion ($VTables bảng, $VViews views, $V8Images ảnh, $V10Descs mô tả chi tiết)." -ForegroundColor Green
+        Write-Host "  -> Thiết lập Flyway Baseline tại phiên bản $BaselineVersion..." -ForegroundColor Cyan
         Push-Location $BackendDir
         try {
             & $MvnCmd -q org.flywaydb:flyway-maven-plugin:baseline `
@@ -113,14 +139,14 @@ SELECT
                 "-Dflyway.password=$($env:PGPASSWORD)" `
                 "-Dflyway.locations=$FlywayLoc" `
                 "-Dflyway.placeholderReplacement=false" `
-                "-Dflyway.baselineVersion=10" `
-                "-Dflyway.baselineDescription=Verified existing database at V10"
+                "-Dflyway.baselineVersion=$BaselineVersion" `
+                "-Dflyway.baselineDescription=$BaselineDescription"
             if ($LASTEXITCODE -ne 0) { throw "Flyway baseline thất bại." }
         } finally {
             Pop-Location
         }
     } else {
-        throw "CHẶN AN TOÀN: Database '$DbName' có $VTables bảng nhưng không khớp dấu vết phiên bản V10 (chi tiết: $VerifyRaw). Không tự động baseline để tránh sai lệch lịch sử migration!"
+        throw "CHẶN AN TOÀN: Database '$DbName' có $VTables bảng nhưng không khớp dấu vết phiên bản V10..V13 (chi tiết: $VerifyRaw). Không tự động baseline để tránh sai lệch lịch sử migration!"
     }
 }
 

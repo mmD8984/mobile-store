@@ -128,24 +128,19 @@ export const HomePage: React.FC = () => {
   }, [keyword]);
 
   // Đồng bộ khi người dùng nhấp từ Header Navigation hoặc SearchBar
+  const urlTypeParam = (searchParams.get('type') as ProductType | 'ALL') || 'ALL';
+  const urlCatParam = searchParams.get('cat') || 'ALL';
+  const urlQParam = searchParams.get('q') || '';
+  const urlDeviceParam = searchParams.get('device') || 'ALL';
+
   useEffect(() => {
-    const urlType = (searchParams.get('type') as ProductType | 'ALL') || 'ALL';
-    const urlCat = searchParams.get('cat') || 'ALL';
-    const urlQ = searchParams.get('q') || '';
-    const urlDevice = searchParams.get('device') || 'ALL';
-    if (['ALL', 'PHONE', 'COMPONENT', 'ACCESSORY'].includes(urlType)) {
-      setSelectedType(urlType);
+    if (['ALL', 'PHONE', 'COMPONENT', 'ACCESSORY'].includes(urlTypeParam)) {
+      setSelectedType(urlTypeParam);
     }
-    setSelectedCategorySlug(urlCat);
-    setKeyword(urlQ);
-    setSelectedDeviceModelSlug(urlDevice);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    searchParams.get('type'),
-    searchParams.get('cat'),
-    searchParams.get('q'),
-    searchParams.get('device'),
-  ]);
+    setSelectedCategorySlug(urlCatParam);
+    setKeyword(urlQParam);
+    setSelectedDeviceModelSlug(urlDeviceParam);
+  }, [urlTypeParam, urlCatParam, urlQParam, urlDeviceParam]);
 
   useEffect(() => {
     const next = new URLSearchParams();

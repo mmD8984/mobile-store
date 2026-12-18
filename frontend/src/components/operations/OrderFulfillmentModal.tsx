@@ -119,6 +119,7 @@ export const OrderFulfillmentModal: React.FC<OrderFulfillmentModalProps> = ({
       cancelled = true;
       window.clearInterval(interval);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     order?.id,
     order?.paymentStatus,

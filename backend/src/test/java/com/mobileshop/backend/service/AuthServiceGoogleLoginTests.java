@@ -96,10 +96,12 @@ class AuthServiceGoogleLoginTests {
                 List.of(otpProvider),
                 jwtService,
                 passwordEncoder,
-                environment
+                environment,
+                null,
+                null
         );
         ReflectionTestUtils.setField(authService, "googleClientId", TEST_CLIENT_ID);
-        ReflectionTestUtils.setField(authService, "configuredOtpProvider", "MOCK_OTP");
+        ReflectionTestUtils.setField(authService, "configuredLoginOtpProvider", "dev_mode");
         ReflectionTestUtils.setField(authService, "otpExpiryMinutes", 5);
         ReflectionTestUtils.setField(authService, "otpMaxAttempts", 5);
         ReflectionTestUtils.setField(authService, "resendCooldownSeconds", 60);
@@ -404,7 +406,7 @@ class AuthServiceGoogleLoginTests {
                 .isPhoneVerified(true)
                 .email("existing@gmail.com")
                 .isEmailVerified(false)
-                .googleSub("google-dev-999999")
+                .googleSub(null)
                 .fullName("Khách Hàng Cũ")
                 .role(Role.CUSTOMER)
                 .status(UserStatus.ACTIVE)
@@ -543,7 +545,7 @@ class AuthServiceGoogleLoginTests {
     @DisplayName("11. Kiểm thử REST API POST /api/v1/auth/google từ chối email thuần (401) và trả đúng JSON hồ sơ khi token hợp lệ (200)")
     void shouldVerifyRestEndpointContractForGoogleLogin() throws Exception {
         MockMvc mockMvc = MockMvcBuilders
-                .standaloneSetup(new AuthController(authService))
+                .standaloneSetup(new AuthController(authService, null))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 

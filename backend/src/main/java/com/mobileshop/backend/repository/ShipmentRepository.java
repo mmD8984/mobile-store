@@ -16,7 +16,6 @@ import java.util.Optional;
 public interface ShipmentRepository extends JpaRepository<Shipment, Long> {
     Optional<Shipment> findByOrderId(Long orderId);
     List<Shipment> findByOrderIdIn(Collection<Long> orderIds);
-    Optional<Shipment> findByTrackingCode(String trackingCode);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Shipment s WHERE s.trackingCode = :trackingCode")

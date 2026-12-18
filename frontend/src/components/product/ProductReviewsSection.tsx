@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useUiStore } from '@/store/useUiStore';
-import { getApiErrorMessage } from '@/services/apiClient';
+import { getApiErrorMessage, resolveUploadUrl } from '@/services/apiClient';
 import {
   EligibleOrderItemForReview,
   ProductReviewsPage,
@@ -378,7 +378,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                   className="relative w-16 h-16 rounded-xl border border-line overflow-hidden bg-muted"
                 >
                   <img
-                    src={reviewService.resolveUploadUrl(m.mediaUrl)}
+                    src={resolveUploadUrl(m.mediaUrl)}
                     alt="Ảnh đánh giá"
                     className="w-full h-full object-cover"
                   />
@@ -601,7 +601,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                     {rev.media && rev.media.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         {rev.media.map((m, idx) => {
-                          const fullUrl = reviewService.resolveUploadUrl(m.mediaUrl);
+                          const fullUrl = resolveUploadUrl(m.mediaUrl);
                           return m.mediaType === 'VIDEO' ? (
                             <video
                               key={idx}

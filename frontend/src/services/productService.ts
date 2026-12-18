@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, unwrapApiData } from './apiClient';
 import {
   ApiResponse,
   Brand,
@@ -6,7 +6,6 @@ import {
   CrossSellComboItem,
   DeviceModelItem,
   Product,
-  ProductReview,
 } from '@/types/models';
 import { ProductType } from '@/types/enums';
 
@@ -29,18 +28,6 @@ export interface PagedProductResponse {
   size: number;
   totalElements: number;
   totalPages: number;
-}
-
-function unwrapApiData<T>(payload: ApiResponse<T> | T): T {
-  if (
-    payload &&
-    typeof payload === 'object' &&
-    'data' in payload &&
-    'status' in payload
-  ) {
-    return (payload as ApiResponse<T>).data;
-  }
-  return payload as T;
 }
 
 function buildQueryMap(params?: ProductFilterParams): Record<string, string | number | boolean> {
@@ -125,17 +112,6 @@ export const productService = {
       const res = await apiClient.get<ApiResponse<DeviceModelItem[]>>('/device-models', {
         params: brandSlug && brandSlug !== 'ALL' ? { brandSlug } : {},
       });
-      return unwrapApiData(res.data) ?? [];
-    } catch {
-      return [];
-    }
-  },
-
-  async getReviewsByProduct(productId: number): Promise<ProductReview[]> {
-    try {
-      const res = await apiClient.get<ApiResponse<ProductReview[]> | ProductReview[]>(
-        `/products/${productId}/reviews`
-      );
       return unwrapApiData(res.data) ?? [];
     } catch {
       return [];

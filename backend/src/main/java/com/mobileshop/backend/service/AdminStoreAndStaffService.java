@@ -4,6 +4,7 @@ import com.mobileshop.backend.dto.response.StoreResponse;
 import com.mobileshop.backend.entity.*;
 import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import org.springframework.http.HttpStatus;
@@ -371,11 +372,7 @@ public class AdminStoreAndStaffService {
         String email = null;
 
         if ("PHONE".equals(method)) {
-            phone = req.getPhoneNumber() != null ? req.getPhoneNumber().trim() : "";
-            if (!phone.matches("^0[0-9]{9}$")) {
-                throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_PHONE",
-                        "Phương thức đăng nhập SĐT yêu cầu khai báo Số điện thoại hợp lệ (10 chữ số bắt đầu bằng 0).");
-            }
+            phone = PhoneNumberUtils.normalizeVietnamMobile(req.getPhoneNumber());
             if (userRepository.existsByPhoneNumber(phone)) {
                 throw new AppException(HttpStatus.CONFLICT, "DUPLICATE_PHONE",
                         "Số điện thoại '" + phone + "' đã được đăng ký bởi tài khoản khác.");
@@ -560,27 +557,9 @@ public class AdminStoreAndStaffService {
 
     private StoreResponse toAdminStoreResponse(Store s) {
         long activeOrders = orderRepository.countByStoreIdAndOrderStatusIn(s.getId(), ACTIVE_ORDER_STATUSES);
-        return StoreResponse.builder()
-                .id(s.getId())
-                .code(s.getCode())
-                .name(s.getName())
-                .address(s.getAddress())
-                .province(s.getProvince())
-                .district(s.getDistrict())
-                .ward(s.getWard())
-                .hotline(s.getHotline())
-                .email(s.getEmail())
-                .openTime(s.getOpenTime() != null ? s.getOpenTime().format(TIME_FMT) : "08:00")
-                .closeTime(s.getCloseTime() != null ? s.getCloseTime().format(TIME_FMT) : "21:30")
-                .latitude(s.getLatitude())
-                .longitude(s.getLongitude())
-                .imageUrl(s.getImageUrl())
-                .isMainStore(s.getIsMainStore())
-                .canFulfillOnline(s.getCanFulfillOnline())
-                .canClickAndCollect(s.getCanClickAndCollect())
-                .isActive(s.getIsActive())
-                .activeOrdersCount(activeOrders)
-                .build();
+        StoreResponse response = StoreService.mapStoreToResponse(s);
+        response.setActiveOrdersCount(activeOrders);
+        return response;
     }
 
     private StaffMemberDto toStaffDto(User u, Map<Long, Store> storesById) {

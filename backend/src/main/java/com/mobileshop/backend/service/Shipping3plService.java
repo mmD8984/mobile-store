@@ -4,6 +4,7 @@ import com.mobileshop.backend.entity.*;
 import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.security.StoreScopeGuard;
+import com.mobileshop.backend.util.TextFormatUtils;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -234,7 +235,7 @@ public class Shipping3plService {
         StringBuilder itemSummary = new StringBuilder();
         for (OrderItem oi : items) {
             itemSummary.append("<div>• ")
-                    .append(escapeHtml(oi.getProductNameSnapshot() + " (" + oi.getSkuNameSnapshot() + ")"))
+                    .append(TextFormatUtils.escapeHtml(oi.getProductNameSnapshot() + " (" + oi.getSkuNameSnapshot() + ")"))
                     .append(" <b>x").append(oi.getQuantity()).append("</b></div>");
         }
 
@@ -294,21 +295,21 @@ public class Shipping3plService {
                 </body>
                 </html>
                 """.formatted(
-                escapeHtml(code),
-                escapeHtml(sh.getCarrierCode()),
-                escapeHtml(order.getOrderCode()),
+                TextFormatUtils.escapeHtml(code),
+                TextFormatUtils.escapeHtml(sh.getCarrierCode()),
+                TextFormatUtils.escapeHtml(order.getOrderCode()),
                 Math.max(220, x + 10),
                 barcodeBars,
-                escapeHtml(code),
-                escapeHtml(order.getStore().getName()),
-                escapeHtml(order.getStore().getAddress()),
-                escapeHtml(order.getStore().getHotline()),
-                escapeHtml(order.getCustomerName()),
-                escapeHtml(order.getCustomerPhone()),
-                escapeHtml(fullAddr),
+                TextFormatUtils.escapeHtml(code),
+                TextFormatUtils.escapeHtml(order.getStore().getName()),
+                TextFormatUtils.escapeHtml(order.getStore().getAddress()),
+                TextFormatUtils.escapeHtml(order.getStore().getHotline()),
+                TextFormatUtils.escapeHtml(order.getCustomerName()),
+                TextFormatUtils.escapeHtml(order.getCustomerPhone()),
+                TextFormatUtils.escapeHtml(fullAddr),
                 sh.getTotalWeightGrams(),
                 itemSummary,
-                String.format(Locale.US, "%,d", codVnd).replace(',', '.')
+                TextFormatUtils.formatVnd(codVnd)
         );
     }
 
@@ -450,13 +451,5 @@ public class Shipping3plService {
             }
         }
         return null;
-    }
-
-    private static String escapeHtml(String s) {
-        if (s == null) return "";
-        return s.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
     }
 }

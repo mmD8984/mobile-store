@@ -1,8 +1,36 @@
 import axios, { AxiosError } from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
+import type { ApiResponse } from '@/types/models';
+
+export function getApiBaseRoot(): string {
+  return (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(
+    /\/$/,
+    ''
+  );
+}
+
+export function resolveUploadUrl(rawUrl: string): string {
+  if (rawUrl && rawUrl.startsWith('/uploads/')) {
+    const apiOrigin = getApiBaseRoot().replace(/\/api\/v1\/?$/, '');
+    return `${apiOrigin}${rawUrl}`;
+  }
+  return rawUrl;
+}
+
+export function unwrapApiData<T>(payload: ApiResponse<T> | T): T {
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'data' in payload &&
+    'status' in payload
+  ) {
+    return (payload as ApiResponse<T>).data;
+  }
+  return payload as T;
+}
 
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1',
+  baseURL: getApiBaseRoot(),
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',

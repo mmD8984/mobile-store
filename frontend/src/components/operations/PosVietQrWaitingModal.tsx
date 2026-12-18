@@ -13,33 +13,16 @@ import { getApiErrorMessage } from '@/services/apiClient';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { useUiStore } from '@/store/useUiStore';
-import { formatCurrencyVnd } from '@/utils/formatters';
+import {
+  buildVietQrIoFallbackUrl,
+  formatCurrencyVnd,
+  formatRemainingMmSs,
+} from '@/utils/formatters';
 
 interface PosVietQrWaitingModalProps {
   order: Order | null;
   onPaymentConfirmed: (completedOrder: Order) => void;
   onOrderCancelled: () => void;
-}
-
-function buildVietQrIoFallbackUrl(
-  bankId?: string,
-  accountNo?: string,
-  accountName?: string,
-  amount?: number,
-  content?: string
-): string | null {
-  if (!bankId || !accountNo) return null;
-  const vnd = Math.round(amount || 0);
-  const info = encodeURIComponent(content || '');
-  const name = encodeURIComponent(accountName || '');
-  return `https://img.vietqr.io/image/${bankId.trim()}-${accountNo.trim()}-compact2.png?amount=${vnd}&addInfo=${info}&accountName=${name}`;
-}
-
-function formatRemainingMmSs(remainingMs: number): string {
-  const totalSec = Math.max(0, Math.floor(remainingMs / 1000));
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export const PosVietQrWaitingModal: React.FC<PosVietQrWaitingModalProps> = ({
@@ -116,6 +99,7 @@ export const PosVietQrWaitingModal: React.FC<PosVietQrWaitingModalProps> = ({
       stopped = true;
       window.clearInterval(interval);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeOrder?.id, isCancelled, onPaymentConfirmed, showToast]);
 
   if (!activeOrder || !info) return null;

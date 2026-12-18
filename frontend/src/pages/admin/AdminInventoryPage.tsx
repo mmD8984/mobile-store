@@ -15,7 +15,7 @@ export const AdminInventoryPage: React.FC = () => {
     storeFilter,
     setStoreFilter,
     productTypeFilter,
-    onProductTypeFilterChange,
+    setProductTypeFilter,
     stockStatusFilter,
     setStockStatusFilter,
     keyword,
@@ -41,10 +41,7 @@ export const AdminInventoryPage: React.FC = () => {
     openAdjustModal,
     closeAdjustModal,
     submitStocktake,
-    setProductTypeFilter,
-  } = useInventoryData() as ReturnType<typeof useInventoryData> & {
-    onProductTypeFilterChange?: (t: string) => void;
-  };
+  } = useInventoryData();
 
   return (
     <div className="space-y-4">
@@ -53,9 +50,7 @@ export const AdminInventoryPage: React.FC = () => {
         storeFilter={storeFilter}
         onStoreFilterChange={setStoreFilter}
         productTypeFilter={productTypeFilter}
-        onProductTypeFilterChange={
-          onProductTypeFilterChange || setProductTypeFilter
-        }
+        onProductTypeFilterChange={setProductTypeFilter}
         stockStatusFilter={stockStatusFilter}
         onStockStatusFilterChange={setStockStatusFilter}
         keyword={keyword}

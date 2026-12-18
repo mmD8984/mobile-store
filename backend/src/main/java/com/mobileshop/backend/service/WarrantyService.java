@@ -4,6 +4,7 @@ import com.mobileshop.backend.entity.*;
 import com.mobileshop.backend.exception.AppException;
 import com.mobileshop.backend.repository.*;
 import com.mobileshop.backend.util.ImeiValidator;
+import com.mobileshop.backend.util.PhoneNumberUtils;
 import lombok.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -84,13 +85,9 @@ public class WarrantyService {
     }
 
     public List<WarrantyRecordDto> lookupByPhoneAndOrderCode(String rawPhone, String rawOrderCode) {
-        String phone = rawPhone != null ? rawPhone.trim() : "";
+        String phone = PhoneNumberUtils.normalizeVietnamMobile(rawPhone);
         String code = rawOrderCode != null ? rawOrderCode.trim() : "";
 
-        if (!phone.matches("^0[0-9]{9}$")) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "INVALID_PHONE",
-                    "Số điện thoại tra cứu phải gồm 10 chữ số hợp lệ.");
-        }
         if (code.isEmpty()) {
             throw new AppException(HttpStatus.BAD_REQUEST, "ORDER_CODE_REQUIRED",
                     "Vui lòng nhập Mã đơn hàng cần tra cứu bảo hành.");
