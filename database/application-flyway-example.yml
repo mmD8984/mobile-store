@@ -1,0 +1,42 @@
+# ============================================================================
+# CẤU HÌNH MẪU CHO SPRING BOOT (application.yml trong IntelliJ IDEA)
+# Database: mobile_store_db (PostgreSQL 17)
+# ============================================================================
+
+spring:
+  application:
+    name: mobile-store-backend
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mobile_store_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:your_postgres_password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      # Dùng 'validate' vì toàn bộ bảng, hàm, trigger, view đã do Flyway quản lý
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    encoding: UTF-8
+    validate-on-migrate: true
+
+# Cấu hình Google OAuth2 Web Client ID (Đọc từ biến môi trường GOOGLE_CLIENT_ID)
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}

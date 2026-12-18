@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='light'] {
+  --erp-page: #EDF0F2;
+  --erp-card: #FFFFFF;
+  --erp-muted: #F6F7F9;
+  --erp-hover: rgba(10, 13, 17, 0.04);
+  --erp-fg: #0A0D11;
+  --erp-fg-muted: #606E80;
+  --erp-fg-subtle: #929FB1;
+  --erp-line: #D3DBE4;
+  --erp-line-strong: #C3CED7;
+  --erp-action-border: #B0BECB;
+  --erp-action: #181D25;
+  --erp-action-hover: #1F2633;
+  --erp-on-action: #FFFFFF;
+  --erp-inverse: #181D25;
+  --erp-on-inverse: #FFFFFF;
+  --erp-accent: #70FC8E;
+  --erp-accent-tint: #F1FFF4;
+  --erp-accent-mid: #5CDF78;
+  --erp-accent-strong: #4AC263;
+  --erp-on-accent: #0A0D11;
+  --erp-link: #3765F6;
+  --erp-link-ring: rgba(55, 101, 246, 0.2);
+  --erp-danger: #E53E3E;
+  --erp-danger-tint: #FFEDED;
+  --erp-warning: #F07000;
+  --erp-warning-tint: #FFF1E5;
+  --erp-success: #4CAF50;
+  --erp-success-tint: #EFFAF0;
+  --erp-info: #0070F3;
+  --erp-info-tint: #E5F1FF;
+  --erp-idle: #B0BECB;
+  --erp-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --erp-shadow-button: 0 3px 6px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.09);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --erp-page: #0A0D11;
+  --erp-card: #181D25;
+  --erp-muted: #1F2633;
+  --erp-hover: rgba(255, 255, 255, 0.06);
+  --erp-fg: #EDF0F2;
+  --erp-fg-muted: #929FB1;
+  --erp-fg-subtle: #606E80;
+  --erp-line: #27313F;
+  --erp-line-strong: #2F3B4C;
+  --erp-action-border: #404B5A;
+  --erp-action: #FFFFFF;
+  --erp-action-hover: #EDF0F2;
+  --erp-on-action: #0A0D11;
+  --erp-inverse: #FFFFFF;
+  --erp-on-inverse: #181D25;
+  --erp-accent: #70FC8E;
+  --erp-accent-tint: #07200C;
+  --erp-accent-mid: #5CDF78;
+  --erp-accent-strong: #70FC8E;
+  --erp-on-accent: #0A0D11;
+  --erp-link: #658AFF;
+  --erp-link-ring: rgba(101, 138, 255, 0.28);
+  --erp-danger: #FF5252;
+  --erp-danger-tint: #450000;
+  --erp-warning: #FF902E;
+  --erp-warning-tint: #431F00;
+  --erp-success: #5CE362;
+  --erp-success-tint: #24392F;
+  --erp-info: #5CA7FF;
+  --erp-info-tint: #002249;
+  --erp-idle: #606E80;
+  --erp-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --erp-shadow-button: 0 3px 6px rgba(0, 0, 0, 0.35), 0 10px 10px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--erp-page);
+    color: var(--erp-fg);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  [data-density='compact'] {
+    font-size: 13px;
+  }
+
+  [data-density='comfortable'] {
+    font-size: 14px;
+  }
+}
+
+@layer utilities {
+  .mono {
+    font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-display {
+    font-size: 38px;
+    line-height: 1.08;
+    letter-spacing: -1.1px;
+    font-weight: 650;
+  }
+
+  .text-title {
+    font-size: 25px;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    font-weight: 600;
+  }
+
+  .text-kpi {
+    font-size: 23px;
+    line-height: 1.12;
+    letter-spacing: -0.6px;
+    font-weight: 600;
+  }
+
+  .text-section {
+    font-size: 17px;
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+    font-weight: 600;
+  }
+
+  .text-subsection {
+    font-size: 15px;
+    line-height: 1.35;
+    letter-spacing: -0.1px;
+    font-weight: 600;
+  }
+
+  .text-meta {
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .text-caption {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .text-eyebrow {
+    font-size: 11.5px;
+    line-height: 1.3;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .rail-danger {
+    box-shadow: inset 3px 0 0 var(--erp-danger);
+  }
+
+  .rail-warning {
+    box-shadow: inset 3px 0 0 var(--erp-warning);
+  }
+
+  .rail-info {
+    box-shadow: inset 3px 0 0 var(--erp-info);
+  }
+
+  .rail-success {
+    box-shadow: inset 3px 0 0 var(--erp-success);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Khung trang đăng nhập vừa khít 1 màn hình máy tính, tự cho phép cuộn khi màn hình quá thấp hoặc trên điện thoại */
+  .auth-viewport-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+  }
+
+  @media (min-width: 1024px) and (min-height: 600px) {
+    .auth-viewport-shell {
+      height: 100vh;
+      height: 100dvh;
+    }
+  }
+}
